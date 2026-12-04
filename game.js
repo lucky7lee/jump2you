@@ -835,19 +835,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const boundary = (mine / 10) * 100;
-    playerUnit.style.left = `${Math.max(3, boundary - 5)}%`;
-    aiUnit.style.left = `${Math.min(97, boundary + 5)}%`;
+    playerUnit.style.left = `${Math.max(7, boundary - 6)}%`;
+    aiUnit.style.left = `${Math.min(93, boundary + 6)}%`;
 
-    // ★ [요구사항] 상단 캐릭터 표정: 5칸 이상 웃는 표정(🤠), 4칸 이하 우는 표정(😭)
-    playerUnit.textContent = mine >= 5 ? '🤠' : '😭';
+    const oppTerritory = 10 - mine;
 
-    // 상대 캐릭터 표정 (싱글: 보스 이모지, 멀티: 상대 영토 5칸 이상 🤠, 4칸 이하 😭)
+    // ★ 상단 트랙 이동용 세련된 치비 캐릭터 렌더링 (5칸 이상 웃는 영웅 / 4칸 이하 우는 표정)
+    const pHappy = mine >= 5;
+    const pWinning = mine >= 8;
+    const pKey = `p_${pHappy ? 1 : 0}_${pWinning ? 1 : 0}`;
+    if (playerUnit.dataset.spriteKey !== pKey) {
+      playerUnit.dataset.spriteKey = pKey;
+      playerUnit.innerHTML = `<div class="char-svg-wrap">${window.CharSprites.getPlayerChibiSVG(pHappy, pWinning)}</div>`;
+    }
+
+    // 상대/AI 단계별 맞춤형 세련된 치비 캐릭터 렌더링
     if (state.mode === 'SINGLE') {
-      const stg = SINGLE_STAGES[state.currentStage - 1];
-      aiUnit.textContent = stg ? stg.emoji : '🤖';
+      const aPanic = oppTerritory <= 4;
+      const aKey = `s_${state.currentStage}_${aPanic ? 1 : 0}`;
+      if (aiUnit.dataset.spriteKey !== aKey) {
+        aiUnit.dataset.spriteKey = aKey;
+        aiUnit.innerHTML = `<div class="char-svg-wrap">${window.CharSprites.getBossChibiSVG(state.currentStage, aPanic)}</div>`;
+      }
     } else {
-      const oppTerritory = 10 - mine;
-      aiUnit.textContent = oppTerritory >= 5 ? '🤠' : '😭';
+      const aHappy = oppTerritory >= 5;
+      const aWinning = oppTerritory >= 8;
+      const aKey = `m_${aHappy ? 1 : 0}_${aWinning ? 1 : 0}`;
+      if (aiUnit.dataset.spriteKey !== aKey) {
+        aiUnit.dataset.spriteKey = aKey;
+        aiUnit.innerHTML = `<div class="char-svg-wrap">${window.CharSprites.getMultiOppChibiSVG(aHappy, aWinning)}</div>`;
+      }
     }
 
     if (!deferBustToPunch) {
