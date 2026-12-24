@@ -2191,8 +2191,42 @@ document.addEventListener('DOMContentLoaded', () => {
   initMainScreen();
   showScreen(screenMain);
 
-  // PWA Service Worker 등록 (웹 환경에서 오프라인/홈화면 앱 설치 지원)
+  // PWA Service Worker 등록 & 자동 업데이트 확인 (웹/PWA 환경에서 최신 버전 자동 반영)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    let swReloading = false;
+    let hadController = !!navigator.serviceWorker.controller;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      if (!swReloading && !state.isGameActive) {
+        swReloading = true;
+        window.location.reload();
+      }
+    });
+
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      // 앱 시작 시 서버의 최신 버전 즉시 확인
+      reg.update().catch(() => {});
+
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            newWorker.postMessage({ type: 'SKIP_WAITING' });
+          }
+        });
+      });
+
+      // 백그라운드 복귀 시에도 자동 업데이트 확인
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+        }
+      });
+    }).catch(() => {});
   }
 });
