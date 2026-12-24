@@ -1012,6 +1012,140 @@
     }
   }
 
+  // --------------------------------------------------------
+  // D. 고품질 아케이드 셀셰이딩 가위/바위/보 배틀 핸드 SVG
+  //    (OS 이모지 대체 -> 기기 상관없이 선명하고 통일된 게임 그래픽!)
+  // --------------------------------------------------------
+  function getHandGraphicSVG(handKey, uid = 'h') {
+    if (handKey === 'rock') {
+      return `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="hand-svg hand-svg-rock">
+          <defs>
+            <radialGradient id="${uid}_r_aura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff6d00" stop-opacity="0.48"/>
+              <stop offset="68%" stop-color="#ff1744" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#ff1744" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="${uid}_r_skin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffe0c2"/>
+              <stop offset="55%" stop-color="#ffbc8a"/>
+              <stop offset="100%" stop-color="#e89463"/>
+            </linearGradient>
+            <linearGradient id="${uid}_r_cuff" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ff5252"/>
+              <stop offset="100%" stop-color="#b71c1c"/>
+            </linearGradient>
+          </defs>
+          <!-- 에너지 후광 -->
+          <circle cx="50" cy="50" r="46" fill="url(#${uid}_r_aura)"/>
+          <circle cx="50" cy="50" r="39" fill="none" stroke="#ff8a65" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.55"/>
+          <!-- 손목 배틀 아대 -->
+          <rect x="30" y="72" width="40" height="17" rx="6" fill="url(#${uid}_r_cuff)" stroke="#161b26" stroke-width="3"/>
+          <rect x="34" y="76" width="32" height="4" rx="2" fill="#ffd600" opacity="0.9"/>
+          <!-- 주먹 본체 -->
+          <rect x="20" y="29" width="60" height="48" rx="18" fill="url(#${uid}_r_skin)" stroke="#161b26" stroke-width="3.2"/>
+          <!-- 4개 손가락 마디 (귀엽고 탄탄한 입체감) -->
+          <rect x="20" y="25" width="15" height="23" rx="7.5" fill="url(#${uid}_r_skin)" stroke="#161b26" stroke-width="2.8"/>
+          <rect x="34" y="21" width="16" height="26" rx="8" fill="url(#${uid}_r_skin)" stroke="#161b26" stroke-width="2.8"/>
+          <rect x="49" y="22" width="16" height="25" rx="8" fill="url(#${uid}_r_skin)" stroke="#161b26" stroke-width="2.8"/>
+          <rect x="64" y="27" width="15" height="22" rx="7.5" fill="url(#${uid}_r_skin)" stroke="#161b26" stroke-width="2.8"/>
+          <!-- 힘차게 감싼 엄지 -->
+          <path d="M22 49 C22 40 50 38 56 49 C60 56 54 63 45 63 L28 63 C22 63 22 56 22 49 Z" fill="#ffc699" stroke="#161b26" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 너클 하이라이트 광택 -->
+          <path d="M38 26 L46 26 M53 27 L61 27" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>
+          <path d="M28 48 Q40 44 49 49" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+          <!-- 임팩트 스파클 -->
+          <path d="M84 18 L86 24 L92 26 L86 28 L84 34 L82 28 L76 26 L82 24 Z" fill="#ffd600"/>
+        </svg>
+      `;
+    }
+
+    if (handKey === 'scissors') {
+      return `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="hand-svg hand-svg-scissors">
+          <defs>
+            <radialGradient id="${uid}_s_aura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.46"/>
+              <stop offset="68%" stop-color="#2979ff" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#2979ff" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="${uid}_s_skin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffe2c6"/>
+              <stop offset="55%" stop-color="#ffbe8d"/>
+              <stop offset="100%" stop-color="#e89463"/>
+            </linearGradient>
+            <linearGradient id="${uid}_s_cuff" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#40c4ff"/>
+              <stop offset="100%" stop-color="#1565c0"/>
+            </linearGradient>
+          </defs>
+          <!-- 에너지 후광 -->
+          <circle cx="50" cy="50" r="46" fill="url(#${uid}_s_aura)"/>
+          <circle cx="50" cy="50" r="39" fill="none" stroke="#80d8ff" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.55"/>
+          <!-- 손목 배틀 아대 -->
+          <rect x="31" y="75" width="38" height="16" rx="6" fill="url(#${uid}_s_cuff)" stroke="#161b26" stroke-width="3"/>
+          <rect x="35" y="79" width="30" height="4" rx="2" fill="#80f5ff" opacity="0.95"/>
+          <!-- V자 검지 & 중지 (시원하게 뻗은 가위 날!) -->
+          <rect x="27" y="10" width="15" height="44" rx="7.5" transform="rotate(-14 34 32)" fill="url(#${uid}_s_skin)" stroke="#161b26" stroke-width="3"/>
+          <rect x="52" y="10" width="15" height="44" rx="7.5" transform="rotate(14 59 32)" fill="url(#${uid}_s_skin)" stroke="#161b26" stroke-width="3"/>
+          <!-- 손바닥 본체 -->
+          <rect x="24" y="42" width="52" height="37" rx="16" fill="url(#${uid}_s_skin)" stroke="#161b26" stroke-width="3.2"/>
+          <!-- 접힌 약지 & 새끼손가락 -->
+          <rect x="50" y="43" width="14" height="21" rx="7" fill="#f7ad7c" stroke="#161b26" stroke-width="2.8"/>
+          <rect x="63" y="47" width="13" height="19" rx="6.5" fill="#f7ad7c" stroke="#161b26" stroke-width="2.8"/>
+          <!-- 접은 엄지 -->
+          <path d="M24 55 C24 46 47 45 53 54 C56 60 51 66 43 66 L30 66 C24 66 24 60 24 55 Z" fill="#ffc99e" stroke="#161b26" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 손가락 광택 -->
+          <path d="M31 19 L34 31" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+          <path d="M62 19 L59 31" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+          <!-- 시안 일렉트릭 스파클 -->
+          <path d="M47 16 L49 21 L54 23 L49 25 L47 30 L45 25 L40 23 L45 21 Z" fill="#80f5ff"/>
+        </svg>
+      `;
+    }
+
+    // paper (보)
+    return `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="hand-svg hand-svg-paper">
+        <defs>
+          <radialGradient id="${uid}_p_aura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#00e676" stop-opacity="0.46"/>
+            <stop offset="68%" stop-color="#00b248" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#00b248" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="${uid}_p_skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe2c6"/>
+            <stop offset="55%" stop-color="#ffbe8d"/>
+            <stop offset="100%" stop-color="#e89463"/>
+          </linearGradient>
+          <linearGradient id="${uid}_p_cuff" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00e676"/>
+            <stop offset="100%" stop-color="#008e46"/>
+          </linearGradient>
+        </defs>
+        <!-- 에너지 후광 -->
+        <circle cx="50" cy="50" r="46" fill="url(#${uid}_p_aura)"/>
+        <circle cx="50" cy="50" r="39" fill="none" stroke="#69f0ae" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.55"/>
+        <!-- 손목 배틀 아대 -->
+        <rect x="32" y="76" width="38" height="15" rx="6" fill="url(#${uid}_p_cuff)" stroke="#161b26" stroke-width="3"/>
+        <rect x="36" y="80" width="30" height="4" rx="2" fill="#b9f6ca" opacity="0.95"/>
+        <!-- 활짝 편 5개 손가락 -->
+        <rect x="13" y="42" width="13" height="28" rx="6.5" transform="rotate(-34 19 56)" fill="url(#${uid}_p_skin)" stroke="#161b26" stroke-width="2.8"/>
+        <rect x="27" y="16" width="12.5" height="36" rx="6.2" transform="rotate(-8 33 34)" fill="url(#${uid}_p_skin)" stroke="#161b26" stroke-width="2.8"/>
+        <rect x="43" y="11" width="13" height="39" rx="6.5" fill="url(#${uid}_p_skin)" stroke="#161b26" stroke-width="2.8"/>
+        <rect x="59" y="15" width="12.5" height="36" rx="6.2" transform="rotate(8 65 33)" fill="url(#${uid}_p_skin)" stroke="#161b26" stroke-width="2.8"/>
+        <rect x="73" y="26" width="11.5" height="31" rx="5.8" transform="rotate(17 78 41)" fill="url(#${uid}_p_skin)" stroke="#161b26" stroke-width="2.8"/>
+        <!-- 손바닥 본체 -->
+        <path d="M24 44 L76 44 L74 66 C73 74 65 79 51 79 C37 79 27 74 25 65 Z" fill="url(#${uid}_p_skin)" stroke="#161b26" stroke-width="3" stroke-linejoin="round"/>
+        <!-- 손금 & 실드 하이라이트 -->
+        <path d="M35 58 Q50 51 64 59" stroke="#d48458" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+        <ellipse cx="49" cy="64" rx="11" ry="5" fill="#ffffff" opacity="0.32"/>
+        <!-- 에메랄드 스파클 -->
+        <path d="M16 20 L18 25 L23 27 L18 29 L16 34 L14 29 L9 27 L14 25 Z" fill="#69f0ae"/>
+      </svg>
+    `;
+  }
+
   window.CharSprites = {
     getPlayerChibiSVG(isHappy, isWinning) {
       return buildFighterChibiSVG('player', isHappy, isWinning);
@@ -1024,6 +1158,9 @@
     },
     getBustPortraitSVG(kind, stageNum, tiles) {
       return getBustPortraitSVG(kind, stageNum, tiles);
+    },
+    getHandGraphicSVG(handKey, uid) {
+      return getHandGraphicSVG(handKey, uid);
     }
   };
 })();

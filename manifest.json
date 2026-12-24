@@ -1,0 +1,30 @@
+{
+  "name": "낭떠러지 가위바위보 - Cliff RPS Battle",
+  "short_name": "낭떠러지 RPS",
+  "description": "영토 점령 가위바위보 심리 대전! 싱글 1~10단계 보스전 & 실시간 온라인 멀티플레이",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090f1d",
+  "theme_color": "#090f1d",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

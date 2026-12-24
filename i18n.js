@@ -20,7 +20,7 @@
       multiBtnDesc: '실시간 1:1 온라인 방 생성 및 대전',
       rulesBtnTitle: '게임 규칙 보기',
       rulesBtnDesc: '파워별 전진/후퇴 및 필살기 핵심 가이드',
-      footerTag: '낭떠러지 가위바위보 • v2.6 Edition',
+      footerTag: '낭떠러지 가위바위보 • v3.0 Edition',
 
       // 로비 & 대기방
       lobbyTitle: '🌐 멀티플레이 대기실',
@@ -193,7 +193,7 @@
       multiBtnDesc: 'Real-time 1v1 Room Battle',
       rulesBtnTitle: 'How to Play',
       rulesBtnDesc: 'Power & Special Move Guide',
-      footerTag: 'Cliff RPS • v2.6 Edition',
+      footerTag: 'Cliff RPS • v3.0 Edition',
 
       // Lobby & Waiting Room
       lobbyTitle: '🌐 Online Lobby',

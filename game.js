@@ -826,6 +826,36 @@ document.addEventListener('DOMContentLoaded', () => {
     initSet(true);
   }
 
+  // 커스텀 아케이드 SVG 배틀 핸드 캐시 (셔플 및 판정 시 지연 없는 즉각 렌더링)
+  const HAND_SVGS_PLAYER = {
+    scissors: window.CharSprites.getHandGraphicSVG('scissors', 'hp'),
+    rock: window.CharSprites.getHandGraphicSVG('rock', 'hp'),
+    paper: window.CharSprites.getHandGraphicSVG('paper', 'hp')
+  };
+  const HAND_SVGS_AI = {
+    scissors: window.CharSprites.getHandGraphicSVG('scissors', 'ha'),
+    rock: window.CharSprites.getHandGraphicSVG('rock', 'ha'),
+    paper: window.CharSprites.getHandGraphicSVG('paper', 'ha')
+  };
+
+  function setArenaHand(el, side, handKey) {
+    if (!el) return;
+    const map = side === 'PLAYER' ? HAND_SVGS_PLAYER : HAND_SVGS_AI;
+    if (el.dataset.handKey !== handKey) {
+      el.dataset.handKey = handKey;
+      el.innerHTML = map[handKey] || '';
+    }
+  }
+
+  function initHandArtUI() {
+    document.querySelectorAll('.rps-hand-art[data-hand-art]').forEach(el => {
+      const k = el.dataset.handArt;
+      el.innerHTML = window.CharSprites.getHandGraphicSVG(k, 'btn_' + k);
+    });
+    setArenaHand(pHand, 'PLAYER', 'rock');
+    setArenaHand(aHand, 'AI', 'scissors');
+  }
+
   // ---------- 라운드 시작 (15초 결정 카운트다운) ----------
   function startRound() {
     state.phase = 'ACTIVE';
@@ -833,6 +863,8 @@ document.addEventListener('DOMContentLoaded', () => {
     overlay.classList.add('hidden');
     pZone.classList.remove('win', 'lose');
     aZone.classList.remove('win', 'lose');
+    pHand.classList.remove('hand-reveal');
+    aHand.classList.remove('hand-reveal');
     aPower.textContent = '?';
     aPower.className = 'power-chip';
 
@@ -845,10 +877,10 @@ document.addEventListener('DOMContentLoaded', () => {
     shuffleId = setInterval(() => {
       pIdx = (pIdx + 1) % 3;
       aIdx = (aIdx + 1) % 3;
-      pHand.textContent = HANDS[HAND_KEYS[pIdx]].emoji;
-      aHand.textContent = HANDS[HAND_KEYS[aIdx]].emoji;
+      setArenaHand(pHand, 'PLAYER', HAND_KEYS[pIdx]);
+      setArenaHand(aHand, 'AI', HAND_KEYS[aIdx]);
       if (++tick % 2 === 0) window.soundEngine.playShuffleTick();
-    }, 70);
+    }, 85);
 
     // 15초 타이머
     timerWrap.classList.remove('invisible');
@@ -925,7 +957,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.multiChoices.host = { hand, bet: state.playerBet, isTimeout: false };
         decisionPanel.classList.add('locked');
         pHand.classList.remove('shuffling');
-        pHand.textContent = HANDS[hand].emoji;
+        setArenaHand(pHand, 'PLAYER', hand);
         checkMultiTurnReadyOnHost();
       } else {
         state.multiChoices.guest = { hand, bet: state.playerBet, isTimeout: false };
@@ -938,7 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         decisionPanel.classList.add('locked');
         pHand.classList.remove('shuffling');
-        pHand.textContent = HANDS[hand].emoji;
+        setArenaHand(pHand, 'PLAYER', hand);
       }
     }
   }
@@ -1025,11 +1057,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     timerWrap.classList.add('invisible');
     decisionPanel.classList.add('locked');
-    pHand.classList.remove('shuffling');
-    aHand.classList.remove('shuffling');
-
-    pHand.textContent = HANDS[pHandKey].emoji;
-    aHand.textContent = HANDS[aHandKey].emoji;
+    pHand.classList.remove('shuffling', 'hand-reveal');
+    aHand.classList.remove('shuffling', 'hand-reveal');
+    setArenaHand(pHand, 'PLAYER', pHandKey);
+    setArenaHand(aHand, 'AI', aHandKey);
+    void pHand.offsetWidth;
+    pHand.classList.add('hand-reveal');
+    aHand.classList.add('hand-reveal');
     pPower.textContent = getPowerName(pBet);
     pPower.className = `power-chip p${pBet}`;
     aPower.textContent = getPowerName(aBet);
@@ -2153,6 +2187,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 초기화 실행
   initTiles();
+  initHandArtUI();
   initMainScreen();
   showScreen(screenMain);
+
+  // PWA Service Worker 등록 (웹 환경에서 오프라인/홈화면 앱 설치 지원)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 });

@@ -2,8 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090f1d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>낭떠러지 가위바위보 - Full Edition</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,6 +66,7 @@
               <span class="mode-name" data-i18n="singleBtnTitle">싱글 챌린지 (1~10단계)</span>
               <span class="mode-desc" data-i18n="singleBtnDesc">3판 2승제 보스전 • 별/다이아 마크 도전</span>
             </div>
+            <span class="mode-arrow" aria-hidden="true">›</span>
           </button>
 
           <button id="btn-mode-multi" class="mode-btn btn-multi">
@@ -67,6 +75,7 @@
               <span class="mode-name" data-i18n="multiBtnTitle">멀티플레이 대전 (온라인)</span>
               <span class="mode-desc" data-i18n="multiBtnDesc">실시간 1:1 온라인 방 생성 및 대전</span>
             </div>
+            <span class="mode-arrow" aria-hidden="true">›</span>
           </button>
 
           <button id="btn-main-rules" class="mode-btn btn-rules">
@@ -75,6 +84,7 @@
               <span class="mode-name" data-i18n="rulesBtnTitle">게임 규칙 보기</span>
               <span class="mode-desc" data-i18n="rulesBtnDesc">파워별 전진/후퇴 및 필살기 핵심 가이드</span>
             </div>
+            <span class="mode-arrow" aria-hidden="true">›</span>
           </button>
         </div>
 
@@ -275,11 +285,11 @@
           <!-- 2단계 가위바위보 결정 버튼식 테두리 라벨 (간격 띄움) -->
           <div class="step-tag-pill step2-pill" data-i18n="step2Pill">✌️ 2단계 가위바위보 결정</div>
 
-          <!-- 2단계 정사각형 가위/바위/보 버튼 -->
+          <!-- 2단계 정사각형 가위/바위/보 버튼 (커스텀 아케이드 SVG 배틀 핸드) -->
           <div class="rps-row">
-            <button class="rps-btn" data-hand="scissors"><span class="rps-emoji">✌️</span><span data-i18n="handScissors">가위</span></button>
-            <button class="rps-btn" data-hand="rock"><span class="rps-emoji">✊</span><span data-i18n="handRock">바위</span></button>
-            <button class="rps-btn" data-hand="paper"><span class="rps-emoji">🖐️</span><span data-i18n="handPaper">보</span></button>
+            <button class="rps-btn rps-scissors-btn" data-hand="scissors"><span class="rps-hand-art" data-hand-art="scissors">✌️</span><span class="rps-label" data-i18n="handScissors">가위</span></button>
+            <button class="rps-btn rps-rock-btn" data-hand="rock"><span class="rps-hand-art" data-hand-art="rock">✊</span><span class="rps-label" data-i18n="handRock">바위</span></button>
+            <button class="rps-btn rps-paper-btn" data-hand="paper"><span class="rps-hand-art" data-hand-art="paper">🖐️</span><span class="rps-label" data-i18n="handPaper">보</span></button>
           </div>
         </div>
       </footer>

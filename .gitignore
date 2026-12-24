@@ -1,0 +1,12 @@
+# Private Android signing keys (NEVER commit to public repo!)
+*.jks
+*.keystore
+keystore.properties
+
+# Android local build workspace & release output artifacts
+android-app/
+android-release/
+node_modules/
+.gradle/
+*.apk
+*.aab
