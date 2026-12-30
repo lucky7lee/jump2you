@@ -323,10 +323,77 @@ body {
   border-color: var(--gold);
   box-shadow: 0 0 10px rgba(255, 214, 0, 0.4);
 }
+.nickname-input-wrap.input-error {
+  border-color: #ff5252 !important;
+  box-shadow: 0 0 14px rgba(255, 82, 82, 0.72) !important;
+  animation: nickShake 0.36s ease;
+}
+@keyframes nickShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.nickname-error-hint {
+  font-size: 11px;
+  color: #ff8a80;
+  text-align: left;
+  padding-left: 4px;
+}
 .badge-icon {
-  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
   line-height: 1;
-  min-width: 20px;
+}
+.rank-badge-svg {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+}
+.badge-icon .rank-badge-svg {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+.f-head .rank-badge-svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+}
+.bo3-name .rank-badge-svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+}
+.lobby-my-name .rank-badge-svg,
+.room-card-meta .rank-badge-svg,
+.slot-name .rank-badge-svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+}
+.rank-badge-svg.rank-master {
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.8));
+}
+.name-with-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.name-with-badge .name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 #input-nickname {
   flex: 1;
@@ -1635,6 +1702,88 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* 커스텀 안내/확인 모달 (네이티브 alert/confirm 대체 - Android WebView 깨짐 완벽 해결) */
+.dialog-modal {
+  z-index: 250;
+  background: rgba(3, 7, 18, 0.78);
+  backdrop-filter: blur(7px);
+}
+.app-dialog-card {
+  max-width: 340px;
+  padding: 22px 20px 18px;
+  border-width: 2px;
+  border-color: rgba(255, 214, 0, 0.45);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), 0 0 24px rgba(255, 152, 0, 0.16);
+  animation: dialogPop 0.2s cubic-bezier(0.18, 1.35, 0.35, 1);
+}
+.app-dialog-card.tone-danger {
+  border-color: rgba(255, 82, 82, 0.72);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), 0 0 24px rgba(255, 23, 68, 0.22);
+}
+.app-dialog-card.tone-win {
+  border-color: rgba(0, 230, 118, 0.72);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), 0 0 24px rgba(0, 230, 118, 0.22);
+}
+@keyframes dialogPop {
+  from { opacity: 0; transform: scale(0.86) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.dialog-icon-wrap {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  background: rgba(255, 214, 0, 0.14);
+  border: 1.5px solid rgba(255, 214, 0, 0.45);
+}
+.app-dialog-card.tone-danger .dialog-icon-wrap {
+  background: rgba(255, 82, 82, 0.15);
+  border-color: rgba(255, 82, 82, 0.5);
+}
+.app-dialog-card.tone-win .dialog-icon-wrap {
+  background: rgba(0, 230, 118, 0.15);
+  border-color: rgba(0, 230, 118, 0.5);
+}
+.dialog-title {
+  font-size: 18px;
+  color: #fff;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.dialog-message {
+  font-size: 13.5px;
+  color: #e2e8f0;
+  line-height: 1.55;
+  margin-bottom: 18px !important;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+.dialog-btn-row button {
+  padding: 11px 14px;
+  font-size: 14.5px;
+}
+
+/* 멀티플레이 재연결 상태 배너 */
+.net-reconnect-toast {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  background: rgba(183, 28, 28, 0.94);
+  border: 1.5px solid #ff8a80;
+  color: #fff;
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
 }
 
 /* 규칙 모달 전용 스타일 (깔끔하고 한눈에 들어오는 가이드) */

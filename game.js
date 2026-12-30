@@ -64,12 +64,41 @@ document.addEventListener('DOMContentLoaded', () => {
     updateMainBadgeUI();
   }
 
+  function getRankTier(highest, isMaster) {
+    if (isMaster || highest >= 10) return 'master';
+    if (highest >= 8) return 't8';
+    if (highest >= 5) return 't5';
+    if (highest >= 3) return 't3';
+    return 't1';
+  }
+
+  function normalizeRankTier(raw) {
+    if (!raw) return 't1';
+    if (raw === 'master' || raw === 't8' || raw === 't5' || raw === 't3' || raw === 't1') return raw;
+    const s = String(raw);
+    if (s.includes('💎')) return 'master';
+    const stars = (s.match(/⭐/g) || []).length;
+    if (stars >= 3) return 't8';
+    if (stars === 2) return 't5';
+    if (stars === 1) return 't3';
+    return 't1';
+  }
+
   function getBadgeMark(highest, isMaster) {
-    if (isMaster || highest >= 10) return '💎';
-    if (highest >= 8) return '⭐⭐⭐';
-    if (highest >= 5) return '⭐⭐';
-    if (highest >= 3) return '⭐';
+    return getRankTier(highest, isMaster);
+  }
+
+  function getRankBadgeSVG(tier) {
+    const tKey = normalizeRankTier(tier);
+    if (window.CharSprites && typeof window.CharSprites.getRankBadgeSVG === 'function') {
+      return window.CharSprites.getRankBadgeSVG(tKey);
+    }
     return '';
+  }
+
+  function renderNameWithBadge(el, tier, name) {
+    if (!el) return;
+    el.innerHTML = `<span class="name-with-badge">${getRankBadgeSVG(tier)}<span class="name-text">${escapeHtml(name)}</span></span>`;
   }
 
   function getTierText(highest, isMaster) {
@@ -117,35 +146,153 @@ document.addEventListener('DOMContentLoaded', () => {
     // 멀티플레이 상태
     isHost: false,
     roomId: null,
+    matchId: null,
     opponentNickname: '',
-    opponentBadge: '',
+    opponentBadge: 't1',
     multiChoices: { host: null, guest: null },
+    multiSubmitted: false,
 
-    // 활성 인게임 진행 상태 플래그
+    // 활성 인게임 진행 상태 플래그 & 중복 승/패 방지 가드
     isGameActive: false,
-    hasPenalizedUnload: false
+    hasPenalizedUnload: false,
+    matchFinalized: false
   };
 
   // 비정상 종료(창 닫기/강제 종료 등) 방지용 세션 키
   const ACTIVE_GAME_KEY = 'jump2you_active_game_session';
 
-  // --- 인게임 세션 및 하트비트/이탈 감지 관리 ---
+  // --- 인게임 세션 및 하트비트/LWT/이탈 감지 관리 ---
   let multiHeartbeatSendTimer = null;
   let multiHeartbeatCheckTimer = null;
+  let selfDisconnectTimer = null;
+  let matchWillClient = null;
   let lastOpponentHeartbeat = Date.now();
+  let isSelfDisconnected = false;
 
-  function markGameActive(mode) {
+  function generateMatchId() {
+    return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+  }
+
+  // MQTT Last Will & Testament 전용 보조 클라이언트 (강제 종료/프로세스 킬 시 브로커가 즉시 상대에게 이탈 통보)
+  function connectMatchWillClient(roomId, matchId) {
+    disconnectMatchWillClient();
+    if (!roomId || !matchId || typeof Paho === 'undefined') return;
+    try {
+      const willId = 'j2uw_' + Math.random().toString(36).substring(2, 10);
+      const wc = new Paho.MQTT.Client(MQTT_BROKER, MQTT_PORT, MQTT_PATH, willId);
+      const willMsg = new Paho.MQTT.Message(JSON.stringify({
+        type: 'PEER_FORFEIT_LWT',
+        sender: state.isHost ? 'HOST' : 'GUEST',
+        nick: userProfile.nickname,
+        matchId: matchId
+      }));
+      willMsg.destinationName = `jump2you/room/${roomId}`;
+      willMsg.qos = 1;
+      willMsg.retained = false;
+
+      matchWillClient = wc;
+      wc.onConnectionLost = () => {
+        if (matchWillClient === wc) matchWillClient = null;
+      };
+      wc.connect({
+        useSSL: true,
+        timeout: 5,
+        keepAliveInterval: 10,
+        willMessage: willMsg,
+        onSuccess: () => {
+          if (matchWillClient !== wc || !state.isGameActive || state.roomId !== roomId) {
+            try { wc.disconnect(); } catch (e) {}
+          }
+        },
+        onFailure: () => {
+          if (matchWillClient === wc) matchWillClient = null;
+        }
+      });
+    } catch (e) {
+      matchWillClient = null;
+    }
+  }
+
+  function disconnectMatchWillClient() {
+    if (!matchWillClient) return;
+    const wc = matchWillClient;
+    matchWillClient = null;
+    try {
+      if (wc.isConnected()) wc.disconnect();
+    } catch (e) {}
+  }
+
+  function setReconnectToastVisible(visible) {
+    const toast = $('net-reconnect-toast');
+    if (toast) toast.classList.toggle('hidden', !visible);
+  }
+
+  function clearSelfDisconnectTimer() {
+    if (selfDisconnectTimer) {
+      clearTimeout(selfDisconnectTimer);
+      selfDisconnectTimer = null;
+    }
+    isSelfDisconnected = false;
+    setReconnectToastVisible(false);
+  }
+
+  function handleSelfNetworkDrop() {
+    if (!state.isGameActive || state.mode !== 'MULTI' || state.matchFinalized) return;
+    if (isSelfDisconnected) return;
+    isSelfDisconnected = true;
+    setReconnectToastVisible(true);
+
+    selfDisconnectTimer = setTimeout(() => {
+      if (state.isGameActive && state.mode === 'MULTI' && !state.matchFinalized && isSelfDisconnected) {
+        handleSelfDisconnectLoss();
+      }
+    }, 6500);
+  }
+
+  function handleSelfDisconnectLoss() {
+    if (!state.isGameActive || state.matchFinalized) return;
+    state.matchFinalized = true;
+    closeAppDialog();
+    clearSelfDisconnectTimer();
+    markGameFinished();
+
+    clearInterval(shuffleId);
+    clearInterval(countdownId);
+    clearTimeout(resultTimeoutId);
+    overlay.classList.add('hidden');
+
+    userProfile.losses = (userProfile.losses || 0) + 1;
+    saveUserProfile();
+    leaveRoomClean(true);
+
+    window.soundEngine.playDefeat();
+    showScreen(screenLobby);
+    showNoticeModal(t('alertSelfDisconnectLoss'), {
+      title: t('dialogTitleDisconnect'),
+      icon: '📡',
+      tone: 'danger'
+    });
+  }
+
+  function markGameActive(mode, matchId = null) {
     state.isGameActive = true;
     state.hasPenalizedUnload = false;
+    state.matchFinalized = false;
+    state.multiSubmitted = false;
+    state.matchId = matchId || (mode === 'MULTI' ? generateMatchId() : null);
+    clearSelfDisconnectTimer();
+
     try {
       localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({
         mode: mode,
+        matchId: state.matchId,
         startedAt: Date.now()
       }));
     } catch (e) {}
 
     if (mode === 'MULTI') {
       startMultiHeartbeat();
+      connectMatchWillClient(state.roomId, state.matchId);
     }
 
     try {
@@ -155,10 +302,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function markGameFinished() {
     state.isGameActive = false;
+    state.multiSubmitted = false;
     try {
       localStorage.removeItem(ACTIVE_GAME_KEY);
     } catch (e) {}
     stopMultiHeartbeat();
+    clearSelfDisconnectTimer();
+    disconnectMatchWillClient();
   }
 
   function startMultiHeartbeat() {
@@ -170,18 +320,21 @@ document.addEventListener('DOMContentLoaded', () => {
       if (state.isGameActive && state.mode === 'MULTI' && state.roomId) {
         sendMqttMessage({
           type: 'PEER_HEARTBEAT',
-          sender: state.isHost ? 'HOST' : 'GUEST'
+          sender: state.isHost ? 'HOST' : 'GUEST',
+          matchId: state.matchId
         });
       }
     }, 2000);
 
-    // 1초마다 상대방 하트비트 확인 (7초 이상 미응답 시 창닫기/강제종료 몰수승 처리)
+    // 1초마다 상대방 하트비트 확인 (내가 정상 연결된 상태에서만 9초 미응답 시 몰수승 처리)
     multiHeartbeatCheckTimer = setInterval(() => {
-      if (state.isGameActive && state.mode === 'MULTI') {
-        if (Date.now() - lastOpponentHeartbeat > 7000) {
-          stopMultiHeartbeat();
-          handleOpponentForfeited(t('reasonPeerDisconnect'));
-        }
+      if (!state.isGameActive || state.mode !== 'MULTI' || state.matchFinalized) return;
+      const amConnected = mqttClient && mqttClient.isConnected() && !isSelfDisconnected;
+      if (!amConnected) return;
+
+      if (Date.now() - lastOpponentHeartbeat > 9000) {
+        stopMultiHeartbeat();
+        handleOpponentForfeited(t('reasonPeerDisconnect'));
       }
     }, 1000);
   }
@@ -197,37 +350,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 상대방 이탈/기권 시 나의 몰수승 처리 및 대기실 자동 이동
+  // 상대방 이탈/기권/비정상 종료 시 나의 몰수승 처리 및 대기실 자동 이동
   function handleOpponentForfeited(reasonText) {
-    if (!state.isGameActive) return;
+    if (!state.isGameActive || state.matchFinalized) return;
+    state.matchFinalized = true;
+    closeAppDialog();
     markGameFinished();
 
     clearInterval(shuffleId);
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
+    overlay.classList.add('hidden');
+    playerUnit.classList.remove('falling');
+    aiUnit.classList.remove('falling');
 
     // 남은 사람에게 1승 추가
     userProfile.wins = (userProfile.wins || 0) + 1;
     saveUserProfile();
 
-    // alert 대기 중 유령 방 광고를 막기 위해 즉시 방 정리
-    leaveRoomClean();
+    // 유령 방 광고를 막기 위해 즉시 방 정리 (중복 ROOM_CLOSED 송신 방지)
+    leaveRoomClean(true);
 
     window.soundEngine.playVictory();
     speak(t('speakForfeitWin'));
 
-    alert(t('alertForfeitWin', { reason: reasonText || t('reasonGuestLeftGame') }));
-
     showScreen(screenLobby);
+    showNoticeModal(t('alertForfeitWin', { reason: reasonText || t('reasonGuestLeftGame') }), {
+      title: t('dialogTitleWin'),
+      icon: '🏆',
+      tone: 'win'
+    });
   }
 
   // 내가 게임 도중 나가기/기권할 때 (무조건 1패)
   function handleSurrenderOrExit() {
-    if (!state.isGameActive) return;
+    if (!state.isGameActive || state.matchFinalized) return;
+    state.matchFinalized = true;
 
     clearInterval(shuffleId);
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
+    overlay.classList.add('hidden');
 
     // 나간 사람 무조건 1패 추가
     userProfile.losses = (userProfile.losses || 0) + 1;
@@ -237,10 +400,11 @@ document.addEventListener('DOMContentLoaded', () => {
       sendMqttMessage({
         type: 'PLAYER_FORFEIT',
         sender: state.isHost ? 'HOST' : 'GUEST',
-        nick: userProfile.nickname
+        nick: userProfile.nickname,
+        matchId: state.matchId
       });
       markGameFinished();
-      leaveRoomClean();
+      leaveRoomClean(true);
       showScreen(screenLobby);
     } else {
       markGameFinished();
@@ -353,6 +517,83 @@ document.addEventListener('DOMContentLoaded', () => {
   const rulesModal = $('rules-modal');
   const btnCloseRules = $('btn-close-rules');
 
+  // 커스텀 안내/확인 모달 (네이티브 alert/confirm 완전 대체)
+  const appDialogModal = $('app-dialog-modal');
+  const appDialogCard = $('app-dialog-card');
+  const appDialogIcon = $('app-dialog-icon');
+  const appDialogTitle = $('app-dialog-title');
+  const appDialogMessage = $('app-dialog-message');
+  const appDialogOk = $('app-dialog-ok');
+  const appDialogCancel = $('app-dialog-cancel');
+  let activeDialogCleanup = null;
+
+  function closeAppDialog() {
+    if (appDialogModal) appDialogModal.classList.add('hidden');
+    if (activeDialogCleanup) {
+      const fn = activeDialogCleanup;
+      activeDialogCleanup = null;
+      fn();
+    }
+  }
+
+  function showNoticeModal(message, opts = {}) {
+    if (!appDialogModal) return;
+    closeAppDialog();
+    const tone = opts.tone || 'default';
+    appDialogCard.className = 'modal-card app-dialog-card' + (tone !== 'default' ? ` tone-${tone}` : '');
+    appDialogIcon.textContent = opts.icon || (tone === 'win' ? '🏆' : (tone === 'danger' ? '⚠️' : 'ℹ️'));
+    appDialogTitle.textContent = opts.title || t('dialogTitleNotice');
+    appDialogMessage.textContent = message;
+    appDialogCancel.classList.add('hidden');
+    appDialogOk.textContent = opts.okText || t('dialogBtnOk');
+    appDialogModal.classList.remove('hidden');
+
+    const onOk = () => {
+      appDialogModal.classList.add('hidden');
+      activeDialogCleanup = null;
+      appDialogOk.removeEventListener('click', onOk);
+      if (typeof opts.onOk === 'function') opts.onOk();
+    };
+    activeDialogCleanup = () => {
+      appDialogOk.removeEventListener('click', onOk);
+    };
+    appDialogOk.addEventListener('click', onOk);
+  }
+
+  function showConfirmModal(message, opts = {}) {
+    if (!appDialogModal) return;
+    closeAppDialog();
+    const tone = opts.tone || 'danger';
+    appDialogCard.className = 'modal-card app-dialog-card' + (tone !== 'default' ? ` tone-${tone}` : '');
+    appDialogIcon.textContent = opts.icon || '⚠️';
+    appDialogTitle.textContent = opts.title || t('dialogTitleConfirm');
+    appDialogMessage.textContent = message;
+    appDialogCancel.classList.remove('hidden');
+    appDialogCancel.textContent = opts.cancelText || t('dialogBtnCancel');
+    appDialogOk.textContent = opts.okText || t('dialogBtnConfirmExit');
+    appDialogModal.classList.remove('hidden');
+
+    const cleanup = () => {
+      appDialogOk.removeEventListener('click', onOk);
+      appDialogCancel.removeEventListener('click', onCancel);
+    };
+    const onOk = () => {
+      appDialogModal.classList.add('hidden');
+      activeDialogCleanup = null;
+      cleanup();
+      if (typeof opts.onConfirm === 'function') opts.onConfirm();
+    };
+    const onCancel = () => {
+      appDialogModal.classList.add('hidden');
+      activeDialogCleanup = null;
+      cleanup();
+      if (typeof opts.onCancel === 'function') opts.onCancel();
+    };
+    activeDialogCleanup = cleanup;
+    appDialogOk.addEventListener('click', onOk);
+    appDialogCancel.addEventListener('click', onCancel);
+  }
+
   // ---------- 음성 합성 (TTS - 현재 언어 연동) ----------
   function speak(text) {
     if (!window.soundEngine.enabled || !('speechSynthesis' in window)) return;
@@ -386,7 +627,7 @@ document.addEventListener('DOMContentLoaded', () => {
       pPower.textContent = getPowerName(state.playerBet);
     }
     if (lobbyMyProfile && userProfile.nickname) {
-      lobbyMyProfile.textContent = `${t('lobbyMyPrefix')} ${getBadgeMark(userProfile.highestStage, userProfile.masterTitle)} ${userProfile.nickname}`;
+      lobbyMyProfile.innerHTML = `${escapeHtml(t('lobbyMyPrefix'))} <span class="name-with-badge">${getRankBadgeSVG(getRankTier(userProfile.highestStage, userProfile.masterTitle))}<span class="name-text">${escapeHtml(userProfile.nickname)}</span></span>`;
     }
     if (!screenLobby.classList.contains('hidden')) {
       renderRoomList();
@@ -425,10 +666,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     inputNickname.addEventListener('input', () => {
       userProfile.nickname = inputNickname.value.trim();
+      if (userProfile.nickname) {
+        const wrap = $('nickname-input-wrap');
+        const hint = $('nickname-error-hint');
+        if (wrap) wrap.classList.remove('input-error');
+        if (hint) hint.classList.add('hidden');
+      }
       saveUserProfile();
     });
 
-    // 비정상 종료 (강제 종료/창 닫기 등) 감지 시 1패 추가
+    // 비정상 종료 (강제 종료/창 닫기 등) 감지 시 1패 추가 & 커스텀 안내 모달 표시
     try {
       const activeSession = localStorage.getItem(ACTIVE_GAME_KEY);
       if (activeSession) {
@@ -436,15 +683,21 @@ document.addEventListener('DOMContentLoaded', () => {
         userProfile.losses = (userProfile.losses || 0) + 1;
         saveUserProfile();
         setTimeout(() => {
-          alert(t('alertAbruptExit'));
-        }, 500);
+          showNoticeModal(t('alertAbruptExit'), {
+            title: t('dialogTitlePenalty'),
+            icon: '⚠️',
+            tone: 'danger'
+          });
+        }, 350);
       }
     } catch (e) {}
   }
 
   function updateMainBadgeUI() {
-    const badge = getBadgeMark(userProfile.highestStage, userProfile.masterTitle);
-    mainUserBadge.textContent = badge;
+    const tier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
+    if (mainUserBadge) {
+      mainUserBadge.innerHTML = getRankBadgeSVG(tier);
+    }
     tierBadgeText.textContent = getTierText(userProfile.highestStage, userProfile.masterTitle);
     if (tierRecordText) {
       tierRecordText.textContent = t('recordFmt', { w: userProfile.wins || 0, l: userProfile.losses || 0 });
@@ -453,11 +706,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function validateNickname() {
     const nick = inputNickname.value.trim();
+    const wrap = $('nickname-input-wrap');
+    const hint = $('nickname-error-hint');
     if (!nick) {
-      alert(t('alertEnterNick'));
-      inputNickname.focus();
+      if (wrap) {
+        wrap.classList.remove('input-error');
+        void wrap.offsetWidth;
+        wrap.classList.add('input-error');
+      }
+      if (hint) hint.classList.remove('hidden');
+      showNoticeModal(t('alertEnterNick'), {
+        title: t('dialogTitleNick'),
+        icon: '✏️',
+        tone: 'default',
+        onOk: () => inputNickname.focus()
+      });
       return false;
     }
+    if (wrap) wrap.classList.remove('input-error');
+    if (hint) hint.classList.add('hidden');
     userProfile.nickname = nick;
     saveUserProfile();
     return true;
@@ -647,20 +914,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---------- ★ [요구사항 2] 3판 2승제 상황표 (아이디 한 줄 깔끔 처리) ----------
   function updateBo3UI() {
     const pNick = userProfile.nickname || t('meLabel');
-    const pBadge = getBadgeMark(userProfile.highestStage, userProfile.masterTitle);
-    bo3PName.textContent = `${pBadge} ${pNick}`;
+    const pTier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
+    renderNameWithBadge(bo3PName, pTier, pNick);
     bo3PScore.textContent = `${state.setWinsPlayer}${t('winUnit')}`;
 
-    let oppNick = t('oppLabel');
-    let oppBadge = '';
     if (state.mode === 'SINGLE') {
       const stg = SINGLE_STAGES[state.currentStage - 1];
-      oppNick = `${stg.emoji} ${getStageDisplayName(stg)}`;
+      bo3AName.textContent = `${stg.emoji} ${getStageDisplayName(stg)}`;
     } else {
-      oppBadge = state.opponentBadge;
-      oppNick = state.opponentNickname || t('oppLabel');
+      renderNameWithBadge(bo3AName, state.opponentBadge, state.opponentNickname || t('oppLabel'));
     }
-    bo3AName.textContent = `${oppBadge} ${oppNick}`;
     bo3AScore.textContent = `${state.setWinsOpponent}${t('winUnit')}`;
 
     const pDots = bo3PDots.querySelectorAll('.dot');
@@ -736,15 +999,15 @@ document.addEventListener('DOMContentLoaded', () => {
   function setPlayerPower(p) {
     // 횟수 소진 여부 확인
     if (p === 2 && state.powerCounts.p2 <= 0) {
-      alert(t('alertNoMid'));
+      showNoticeModal(t('alertNoMid'), { title: t('dialogTitleNotice'), icon: '🟠' });
       return;
     }
     if (p === 3 && state.powerCounts.p3 <= 0) {
-      alert(t('alertNoHard'));
+      showNoticeModal(t('alertNoHard'), { title: t('dialogTitleNotice'), icon: '🔴' });
       return;
     }
     if (p === 4 && state.powerCounts.p4 <= 0) {
-      alert(t('alertNoUlt'));
+      showNoticeModal(t('alertNoUlt'), { title: t('dialogTitleNotice'), icon: '⚡' });
       return;
     }
 
@@ -777,16 +1040,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const stg = SINGLE_STAGES[state.currentStage - 1] || SINGLE_STAGES[0];
     const pNick = userProfile.nickname || t('meLabel');
-    const pBadge = getBadgeMark(userProfile.highestStage, userProfile.masterTitle);
+    const pTier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
 
     matchStageTitle.textContent = state.mode === 'SINGLE'
       ? t('singleStageHeader', { stage: stg.stage, name: getStageDisplayName(stg) })
       : t('multiStageHeader', { opp: state.opponentNickname });
 
-    pNameEl.textContent = `${pBadge} ${pNick}`;
-    aNameEl.textContent = state.mode === 'SINGLE'
-      ? `${getStageDisplayName(stg)} ${stg.emoji}`
-      : `${state.opponentBadge} ${state.opponentNickname}`;
+    renderNameWithBadge(pNameEl, pTier, pNick);
+    if (state.mode === 'SINGLE') {
+      aNameEl.textContent = `${getStageDisplayName(stg)} ${stg.emoji}`;
+    } else {
+      renderNameWithBadge(aNameEl, state.opponentBadge, state.opponentNickname || t('oppLabel'));
+    }
 
     updateBoard();
     updateBo3UI();
@@ -871,6 +1136,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---------- 라운드 시작 (15초 결정 카운트다운) ----------
   function startRound() {
     state.phase = 'ACTIVE';
+    state.multiSubmitted = false;
     decisionPanel.classList.remove('locked');
     overlay.classList.add('hidden');
     pZone.classList.remove('win', 'lose');
@@ -922,7 +1188,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 타임아웃 패배 처리
   function handleTimeoutDefeat() {
-    if (state.phase !== 'ACTIVE') return;
+    if (state.phase !== 'ACTIVE' || state.multiSubmitted) return;
 
     if (state.mode === 'SINGLE') {
       const ai = getSingleAiDecision();
@@ -930,7 +1196,9 @@ document.addEventListener('DOMContentLoaded', () => {
       state.playerBet = 1;
       resolveRoundSingle(losingHand, ai.hand, 1, ai.bet, true);
     } else {
-      // 멀티 타임아웃: 즉시 패널 잠금 및 셔플 정지
+      // 멀티 타임아웃: 즉시 패널 잠금 및 셔플 정지 (중복 제출 방지)
+      state.multiSubmitted = true;
+      clearInterval(countdownId);
       decisionPanel.classList.add('locked');
       clearInterval(shuffleId);
       pHand.classList.remove('shuffling');
@@ -945,16 +1213,16 @@ document.addEventListener('DOMContentLoaded', () => {
           sender: 'GUEST',
           hand: 'scissors',
           bet: 1,
-          isTimeout: true
+          isTimeout: true,
+          matchId: state.matchId
         });
-        decisionPanel.classList.add('locked');
       }
     }
   }
 
   // 손 버튼 클릭 시
   function onPlayerChooseHand(hand) {
-    if (state.phase !== 'ACTIVE') return;
+    if (state.phase !== 'ACTIVE' || state.multiSubmitted) return;
 
     // 파워 횟수 유효성 검사
     if (state.playerBet === 2 && state.powerCounts.p2 <= 0) state.playerBet = 1;
@@ -967,7 +1235,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const ai = getSingleAiDecision();
       resolveRoundSingle(hand, ai.hand, state.playerBet, ai.bet, false);
     } else {
-      // 멀티플레이 제출
+      // 멀티플레이 제출 (제출 즉시 타임아웃 타이머 정지해 덮어쓰기 버그 차단)
+      state.multiSubmitted = true;
+      clearInterval(countdownId);
       if (state.isHost) {
         state.multiChoices.host = { hand, bet: state.playerBet, isTimeout: false };
         decisionPanel.classList.add('locked');
@@ -981,7 +1251,8 @@ document.addEventListener('DOMContentLoaded', () => {
           sender: 'GUEST',
           hand,
           bet: state.playerBet,
-          isTimeout: false
+          isTimeout: false,
+          matchId: state.matchId
         });
         decisionPanel.classList.add('locked');
         pHand.classList.remove('shuffling');
@@ -1161,6 +1432,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     clearTimeout(resultTimeoutId);
     resultTimeoutId = setTimeout(() => {
+      if (!state.isGameActive) return;
       overlay.classList.add('hidden');
       onComplete();
     }, SET_RESULT_MS);
@@ -1203,6 +1475,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 매치 최종 종료 모달
   function handleMatchOver(isPlayerWon) {
+    if (state.matchFinalized) return;
+    state.matchFinalized = true;
     markGameFinished();
     state.phase = 'MATCH_OVER';
     overlay.classList.add('hidden');
@@ -1332,8 +1606,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (rematchPeerReady) {
-          sendMqttMessage({ type: 'REMATCH_START' });
-          startMultiRematchGame();
+          const nextMatchId = generateMatchId();
+          sendMqttMessage({ type: 'REMATCH_START', matchId: nextMatchId });
+          startMultiRematchGame(nextMatchId);
         } else {
           modalDesc.textContent = t('rematchRequestedDesc');
         }
@@ -1430,7 +1705,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function startMultiRematchGame() {
+  function startMultiRematchGame(matchId = null) {
     if (state.isGameActive) return;
     stopRematchCountdown();
     gameoverModal.classList.add('hidden');
@@ -1441,7 +1716,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.setHistory = [];
     state.multiChoices = { host: null, guest: null };
 
-    markGameActive('MULTI');
+    markGameActive('MULTI', matchId);
     initSet(true);
   }
 
@@ -1479,7 +1754,10 @@ document.addEventListener('DOMContentLoaded', () => {
     mqttClient.onConnectionLost = () => {
       lobbyNetStatus.textContent = t('netLost');
       lobbyNetStatus.previousElementSibling.className = 'status-dot offline';
-      setTimeout(initMqtt, 3000);
+      if (state.isGameActive && state.mode === 'MULTI') {
+        handleSelfNetworkDrop();
+      }
+      setTimeout(initMqtt, 2000);
     };
 
     mqttClient.onMessageArrived = (message) => {
@@ -1492,15 +1770,28 @@ document.addEventListener('DOMContentLoaded', () => {
     mqttClient.connect({
       useSSL: true,
       timeout: 5,
+      keepAliveInterval: 15,
       onSuccess: () => {
         lobbyNetStatus.textContent = t('netOnline');
         lobbyNetStatus.previousElementSibling.className = 'status-dot online';
         mqttClient.subscribe(TOPIC_LOBBY);
+        if (state.roomId) {
+          mqttClient.subscribe(`jump2you/room/${state.roomId}`);
+        }
+        if (state.isGameActive && state.mode === 'MULTI' && !state.matchFinalized) {
+          clearSelfDisconnectTimer();
+          lastOpponentHeartbeat = Date.now();
+          sendMqttMessage({
+            type: 'PEER_HEARTBEAT',
+            sender: state.isHost ? 'HOST' : 'GUEST',
+            matchId: state.matchId
+          });
+        }
       },
       onFailure: () => {
         lobbyNetStatus.textContent = t('netFail');
         lobbyNetStatus.previousElementSibling.className = 'status-dot offline';
-        setTimeout(initMqtt, 4000);
+        setTimeout(initMqtt, 3000);
       }
     });
   }
@@ -1533,8 +1824,8 @@ document.addEventListener('DOMContentLoaded', () => {
         case 'GUEST_JOINED':
           if (state.isHost) {
             state.opponentNickname = data.guestNick;
-            state.opponentBadge = data.guestBadge;
-            waitGuestName.textContent = `${data.guestBadge} ${data.guestNick}`;
+            state.opponentBadge = normalizeRankTier(data.guestBadge);
+            renderNameWithBadge(waitGuestName, state.opponentBadge, data.guestNick);
             waitGuestAvatar.innerHTML = window.CharSprites.getBustPortraitSVG('MULTI', 1, 7);
 
             // ★ [요구사항 3] 방장 전용 [게임 시작 (30초)] 버튼 활성화 및 30초 자동 시작 타이머
@@ -1558,13 +1849,14 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (state.phase === 'MATCH_OVER') {
               handlePeerLeftPostMatch();
             } else {
-              alert(t('alertGuestLeftWait'));
               stopHostAutoStartCountdown();
               state.opponentNickname = '';
+              state.opponentBadge = 't1';
               waitGuestName.textContent = t('guestWaiting');
               waitGuestAvatar.textContent = '⏳';
               btnHostStartGame.classList.add('hidden');
               waitStatusMsg.textContent = t('waitOtherPlayer');
+              showNoticeModal(t('alertGuestLeftWait'), { title: t('dialogTitleRoom'), icon: '🚪' });
             }
           }
           break;
@@ -1577,9 +1869,9 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (state.phase === 'MATCH_OVER') {
               handlePeerLeftPostMatch();
             } else {
-              alert(t('alertRoomClosedWait'));
-              leaveRoomClean();
+              leaveRoomClean(true);
               showScreen(screenLobby);
+              showNoticeModal(t('alertRoomClosedWait'), { title: t('dialogTitleRoom'), icon: '🚪' });
             }
           }
           break;
@@ -1596,8 +1888,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (state.phase === 'MATCH_OVER') {
               rematchPeerReady = true;
               if (rematchMyReady) {
-                sendMqttMessage({ type: 'REMATCH_START' });
-                startMultiRematchGame();
+                const nextMatchId = generateMatchId();
+                sendMqttMessage({ type: 'REMATCH_START', matchId: nextMatchId });
+                startMultiRematchGame(nextMatchId);
               } else {
                 updateRematchButtonUI();
                 modalDesc.textContent = t('rematchIncomingDesc', { nick: data.nick || t('oppLabel') });
@@ -1608,18 +1901,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
         case 'REMATCH_START':
           if (state.phase === 'MATCH_OVER') {
-            startMultiRematchGame();
+            startMultiRematchGame(data.matchId || null);
           }
           break;
 
         case 'PLAYER_FORFEIT':
-          // 상대방이 기권/이탈/창 닫기 등
+        case 'PEER_FORFEIT_LWT':
+          // 상대방이 기권/이탈/창 닫기/강제 종료(LWT 감지 포함)
+          if (data.matchId && state.matchId && data.matchId !== state.matchId) break;
           if ((state.isHost && data.sender === 'GUEST') || (!state.isHost && data.sender === 'HOST')) {
-            handleOpponentForfeited(t('reasonPeerForfeit', { nick: data.nick || t('oppLabel') }));
+            const msg = data.type === 'PEER_FORFEIT_LWT'
+              ? t('reasonPeerDisconnect')
+              : t('reasonPeerForfeit', { nick: data.nick || t('oppLabel') });
+            handleOpponentForfeited(msg);
           }
           break;
 
         case 'PEER_HEARTBEAT':
+          if (data.matchId && state.matchId && data.matchId !== state.matchId) break;
           if ((state.isHost && data.sender === 'GUEST') || (!state.isHost && data.sender === 'HOST')) {
             lastOpponentHeartbeat = Date.now();
           }
@@ -1632,20 +1931,21 @@ document.addEventListener('DOMContentLoaded', () => {
             stopRematchCountdown();
             gameoverModal.classList.add('hidden');
             state.opponentNickname = data.hostNick;
-            state.opponentBadge = data.hostBadge;
+            state.opponentBadge = normalizeRankTier(data.hostBadge);
             screenWaiting.classList.add('hidden');
             state.mode = 'MULTI';
             state.setWinsPlayer = 0;
             state.setWinsOpponent = 0;
             state.setHistory = [];
-            markGameActive('MULTI');
+            markGameActive('MULTI', data.matchId || null);
             initSet(true);
           }
           break;
 
         case 'CHOICE_SUBMIT':
           // 게스트가 선택을 제출 -> 호스트가 수신
-          if (state.isHost && data.sender === 'GUEST') {
+          if (data.matchId && state.matchId && data.matchId !== state.matchId) break;
+          if (state.isHost && data.sender === 'GUEST' && state.isGameActive) {
             state.multiChoices.guest = { hand: data.hand, bet: data.bet, isTimeout: !!data.isTimeout };
             checkMultiTurnReadyOnHost();
           }
@@ -1653,7 +1953,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // ★ [요구사항 5] 호스트의 공식 판정 동기화 (Host-Authoritative Sync)
         case 'ROUND_SYNC':
-          handleRoundSyncMessage(data);
+          if (data.matchId && state.matchId && data.matchId !== state.matchId) break;
+          if (state.isGameActive) {
+            handleRoundSyncMessage(data);
+          }
           break;
       }
     }
@@ -1686,13 +1989,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 방장이 게임 시작 버튼 누름 또는 30초 자동 시작
   function triggerHostStartGame() {
+    if (!mqttClient || !mqttClient.isConnected()) {
+      showNoticeModal(t('alertHostConnLostStart'), { title: t('dialogTitleDisconnect'), icon: '📡', tone: 'danger' });
+      return;
+    }
     stopHostAutoStartCountdown();
     btnHostStartGame.classList.add('hidden');
 
+    const newMatchId = generateMatchId();
     sendMqttMessage({
       type: 'GAME_START',
       hostNick: userProfile.nickname,
-      hostBadge: getBadgeMark(userProfile.highestStage, userProfile.masterTitle)
+      hostBadge: getRankTier(userProfile.highestStage, userProfile.masterTitle),
+      matchId: newMatchId
     });
 
     screenWaiting.classList.add('hidden');
@@ -1700,7 +2009,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.setWinsPlayer = 0;
     state.setWinsOpponent = 0;
     state.setHistory = [];
-    markGameActive('MULTI');
+    markGameActive('MULTI', newMatchId);
     initSet(true);
   }
 
@@ -1802,6 +2111,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // 공식 동기화 메시지 브로드캐스트
       const syncMsg = {
         type: 'ROUND_SYNC',
+        matchId: state.matchId,
         hostHand: h.hand,
         guestHand: g.hand,
         hostBet: h.bet,
@@ -1856,6 +2166,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       resultTimeoutId = setTimeout(() => {
+        if (!state.isGameActive) return;
         if (data.isSetOver) {
           const isHostWon = (data.setWinner === 'HOST');
           showSetOutcomeUI(data.hostSetWins, data.guestSetWins, isHostWon, () => {
@@ -1949,6 +2260,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       resultTimeoutId = setTimeout(() => {
+        if (!state.isGameActive) return;
         if (data.isSetOver) {
           const isGuestWon = (data.setWinner === 'GUEST');
           showSetOutcomeUI(data.guestSetWins, data.hostSetWins, isGuestWon, () => {
@@ -1982,14 +2294,15 @@ document.addEventListener('DOMContentLoaded', () => {
       count++;
       const item = document.createElement('div');
       item.className = 'room-item-card';
+      const hostTier = normalizeRankTier(r.hostBadge);
       item.innerHTML = `
         <div class="room-info-col">
           <span class="room-card-title">${escapeHtml(r.title)}</span>
-          <span class="room-card-meta">${t('roomHostPrefix')} ${escapeHtml(r.hostBadge)} ${escapeHtml(r.hostNick)}</span>
+          <span class="room-card-meta">${escapeHtml(t('roomHostPrefix'))} <span class="name-with-badge">${getRankBadgeSVG(hostTier)}<span class="name-text">${escapeHtml(r.hostNick)}</span></span></span>
         </div>
-        <button class="room-join-btn">${t('btnJoinRoom')}</button>
+        <button class="room-join-btn">${escapeHtml(t('btnJoinRoom'))}</button>
       `;
-      item.querySelector('.room-join-btn').onclick = () => joinRoom(r.roomId, r.title, r.hostNick, r.hostBadge);
+      item.querySelector('.room-join-btn').onclick = () => joinRoom(r.roomId, r.title, r.hostNick, hostTier);
       roomListContainer.appendChild(item);
     });
 
@@ -2001,18 +2314,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function escapeHtml(str) {
     if (!str) return '';
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   // 방 만들기
   function createRoom(title) {
     state.isHost = true;
     state.roomId = 'rm_' + Math.random().toString(36).substring(2, 8);
-    const hostBadge = getBadgeMark(userProfile.highestStage, userProfile.masterTitle);
+    const hostTier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
 
     waitRoomTitle.textContent = title;
     if (waitHostAvatar) waitHostAvatar.innerHTML = window.CharSprites.getBustPortraitSVG('PLAYER', 1, 7);
-    waitHostName.textContent = `${hostBadge} ${userProfile.nickname}`;
+    renderNameWithBadge(waitHostName, hostTier, userProfile.nickname);
     waitGuestName.textContent = t('guestWaiting');
     waitGuestAvatar.textContent = '⏳';
     waitStatusMsg.textContent = t('waitOtherPlayer');
@@ -2030,7 +2348,7 @@ document.addEventListener('DOMContentLoaded', () => {
           roomId: state.roomId,
           title: title,
           hostNick: userProfile.nickname,
-          hostBadge: hostBadge
+          hostBadge: hostTier
         }, TOPIC_LOBBY);
       }, 2000);
     }
@@ -2041,14 +2359,14 @@ document.addEventListener('DOMContentLoaded', () => {
     state.isHost = false;
     state.roomId = roomId;
     state.opponentNickname = hostNick;
-    state.opponentBadge = hostBadge;
+    state.opponentBadge = normalizeRankTier(hostBadge);
 
-    const guestBadge = getBadgeMark(userProfile.highestStage, userProfile.masterTitle);
+    const guestTier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
 
     waitRoomTitle.textContent = title;
     if (waitHostAvatar) waitHostAvatar.innerHTML = window.CharSprites.getBustPortraitSVG('PLAYER', 1, 7);
-    waitHostName.textContent = `${hostBadge} ${hostNick}`;
-    waitGuestName.textContent = `${guestBadge} ${userProfile.nickname}`;
+    renderNameWithBadge(waitHostName, state.opponentBadge, hostNick);
+    renderNameWithBadge(waitGuestName, guestTier, userProfile.nickname);
     waitGuestAvatar.innerHTML = window.CharSprites.getBustPortraitSVG('MULTI', 1, 7);
     waitStatusMsg.textContent = t('waitJoinedGuest');
     btnHostStartGame.classList.add('hidden');
@@ -2061,34 +2379,38 @@ document.addEventListener('DOMContentLoaded', () => {
         sendMqttMessage({
           type: 'GUEST_JOINED',
           guestNick: userProfile.nickname,
-          guestBadge: guestBadge
+          guestBadge: guestTier
         });
       }, 400);
     }
   }
 
-  // ★ [요구사항 4] 방 나가기 및 방 폭파 처리
-  function leaveRoomClean() {
+  // ★ [요구사항 4] 방 나가기 및 방 폭파 처리 (skipRoomClosed=true 시 LWT/기권과 중복 전송 방지)
+  function leaveRoomClean(skipRoomClosed = false) {
     stopHostAutoStartCountdown();
     stopRematchCountdown();
     clearInterval(roomAnnounceTimer);
+    disconnectMatchWillClient();
 
     if (state.roomId && mqttClient && mqttClient.isConnected()) {
       if (state.isHost) {
-        // 방장이 나가면 방 폭파 신호 전송
-        sendMqttMessage({ type: 'ROOM_CLOSED' });
-        // 로비 방 목록에서도 즉시 삭제 전송
+        if (!skipRoomClosed) {
+          sendMqttMessage({ type: 'ROOM_CLOSED' });
+        }
         sendMqttMessage({ type: 'REMOVE_ROOM', roomId: state.roomId }, TOPIC_LOBBY);
-      } else {
-        // 게스트가 나가면 방장에게 알림
+      } else if (!skipRoomClosed) {
         sendMqttMessage({ type: 'GUEST_LEFT' });
       }
-      mqttClient.unsubscribe(`jump2you/room/${state.roomId}`);
+      try {
+        mqttClient.unsubscribe(`jump2you/room/${state.roomId}`);
+      } catch (e) {}
     }
 
     state.roomId = null;
+    state.matchId = null;
     state.isHost = false;
     state.opponentNickname = '';
+    state.opponentBadge = 't1';
     btnHostStartGame.classList.add('hidden');
     screenWaiting.classList.add('hidden');
   }
@@ -2107,7 +2429,7 @@ document.addEventListener('DOMContentLoaded', () => {
   btnModeMulti.addEventListener('click', () => {
     if (!validateNickname()) return;
     window.soundEngine.init();
-    lobbyMyProfile.textContent = `${t('lobbyMyPrefix')} ${getBadgeMark(userProfile.highestStage, userProfile.masterTitle)} ${userProfile.nickname}`;
+    lobbyMyProfile.innerHTML = `${escapeHtml(t('lobbyMyPrefix'))} <span class="name-with-badge">${getRankBadgeSVG(getRankTier(userProfile.highestStage, userProfile.masterTitle))}<span class="name-text">${escapeHtml(userProfile.nickname)}</span></span>`;
     initMqtt();
     showScreen(screenLobby);
   });
@@ -2145,9 +2467,14 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   btnInGameExit.addEventListener('click', () => {
-    if (confirm(t('confirmExitGame'))) {
-      handleSurrenderOrExit();
-    }
+    showConfirmModal(t('confirmExitGame'), {
+      title: t('dialogTitleExit'),
+      icon: '🚪',
+      tone: 'danger',
+      okText: t('dialogBtnConfirmExit'),
+      cancelText: t('dialogBtnCancel'),
+      onConfirm: () => handleSurrenderOrExit()
+    });
   });
 
   btnSoundToggle.addEventListener('click', (e) => {
@@ -2173,12 +2500,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnCloseRules.addEventListener('click', () => rulesModal.classList.add('hidden'));
 
-  // 브라우저 닫기/새로고침/뒤로가기/비정상 종료 방어 리스너 (중복 2패 방지 가드 적용)
+  // 브라우저 닫기/새로고침/뒤로가기/비정상 종료 방어 리스너 (중복 2패 방지 가드 + LWT 정리 적용)
   function handleAbruptUnload() {
-    if (state.isGameActive && !state.hasPenalizedUnload) {
+    if (state.isGameActive && !state.hasPenalizedUnload && !state.matchFinalized) {
       state.hasPenalizedUnload = true;
+      state.matchFinalized = true;
       state.isGameActive = false;
       stopMultiHeartbeat();
+      clearSelfDisconnectTimer();
       userProfile.losses = (userProfile.losses || 0) + 1;
       try {
         localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
@@ -2189,17 +2518,19 @@ document.addEventListener('DOMContentLoaded', () => {
           sendMqttMessage({
             type: 'PLAYER_FORFEIT',
             sender: state.isHost ? 'HOST' : 'GUEST',
-            nick: userProfile.nickname
+            nick: userProfile.nickname,
+            matchId: state.matchId
           });
         } catch (e) {}
       }
+      disconnectMatchWillClient();
     } else if (state.phase === 'MATCH_OVER' && state.mode === 'MULTI' && state.roomId && mqttClient && mqttClient.isConnected()) {
       try {
         sendMqttMessage({
           type: 'POST_MATCH_EXIT',
           sender: state.isHost ? 'HOST' : 'GUEST'
         });
-        leaveRoomClean();
+        leaveRoomClean(true);
       } catch (e) {}
     }
   }
@@ -2207,13 +2538,46 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('beforeunload', handleAbruptUnload);
   window.addEventListener('pagehide', handleAbruptUnload);
 
-  window.addEventListener('popstate', () => {
-    if (state.isGameActive) {
-      if (confirm(t('confirmBackGame'))) {
-        handleSurrenderOrExit();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.isGameActive && state.mode === 'MULTI') {
+      if (!mqttClient || !mqttClient.isConnected()) {
+        handleSelfNetworkDrop();
+        initMqtt();
       } else {
-        history.pushState({ inGame: true }, '');
+        sendMqttMessage({
+          type: 'PEER_HEARTBEAT',
+          sender: state.isHost ? 'HOST' : 'GUEST',
+          matchId: state.matchId
+        });
       }
+    }
+  });
+
+  window.addEventListener('offline', () => {
+    if (state.isGameActive && state.mode === 'MULTI') {
+      handleSelfNetworkDrop();
+    }
+  });
+
+  window.addEventListener('online', () => {
+    if (state.isGameActive && state.mode === 'MULTI') {
+      initMqtt();
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    if (state.isGameActive && !state.matchFinalized) {
+      showConfirmModal(t('confirmBackGame'), {
+        title: t('dialogTitleExit'),
+        icon: '🚪',
+        tone: 'danger',
+        okText: t('dialogBtnConfirmExit'),
+        cancelText: t('dialogBtnCancel'),
+        onConfirm: () => handleSurrenderOrExit(),
+        onCancel: () => {
+          try { history.pushState({ inGame: true }, ''); } catch (e) {}
+        }
+      });
     }
   });
 

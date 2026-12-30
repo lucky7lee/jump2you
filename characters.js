@@ -1146,6 +1146,107 @@
     `;
   }
 
+  // --------------------------------------------------------
+  // 단계별 커스텀 SVG 랭크 엠블럼 배지 (닉네임 앞 장착용)
+  // tier: 't1' (비기너) | 't3' (1성) | 't5' (2성) | 't8' (3성) | 'master' (다이아 달인)
+  // 각 인스턴스마다 고유 gradient ID를 부여해 hidden 화면/중복 표시 시 색상 깨짐 방지
+  // --------------------------------------------------------
+  let rankBadgeUid = 0;
+  function getRankBadgeSVG(tier) {
+    const u = ++rankBadgeUid;
+    if (tier === 'master') {
+      // 10단계 정복: 프리즘 다이아몬드 달인 엠블럼
+      return `<svg class="rank-badge-svg rank-master" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="rb_mglow_${u}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff59d" stop-opacity="0.9"/>
+            <stop offset="60%" stop-color="#00e5ff" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#7c4dff" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="rb_dia_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e0ffff"/>
+            <stop offset="35%" stop-color="#00e5ff"/>
+            <stop offset="72%" stop-color="#7c4dff"/>
+            <stop offset="100%" stop-color="#ff4081"/>
+          </linearGradient>
+        </defs>
+        <circle cx="16" cy="16" r="15" fill="url(#rb_mglow_${u})"/>
+        <polygon points="16,3 27,11 22,27 10,27 5,11" fill="#18122b" stroke="#ffd600" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="16,4.8 25.2,11.6 16,26.8 6.8,11.6" fill="url(#rb_dia_${u})"/>
+        <polygon points="16,4.8 20.5,11.6 11.5,11.6" fill="#ffffff" opacity="0.72"/>
+        <polygon points="16,26.8 11.5,11.6 20.5,11.6" fill="#ffffff" opacity="0.22"/>
+        <path d="M16,1.2 L17.1,4 L19.8,5 L17.1,6 L16,8.8 L14.9,6 L12.2,5 L14.9,4 Z" fill="#fff59d"/>
+        <path d="M27,20 L27.8,22 L29.8,22.8 L27.8,23.6 L27,25.6 L26.2,23.6 L24.2,22.8 L26.2,22 Z" fill="#00e5ff"/>
+      </svg>`;
+    }
+    if (tier === 't8') {
+      // 8~9단계: 절벽의 정복자 (크림슨 골드 왕관 방패 + 별 3개)
+      return `<svg class="rank-badge-svg rank-t8" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="rb_t8bg_${u}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff5252"/>
+            <stop offset="55%" stop-color="#c62828"/>
+            <stop offset="100%" stop-color="#4a0018"/>
+          </linearGradient>
+        </defs>
+        <path d="M10,7 L12.5,2.5 L16,6 L19.5,2.5 L22,7 Z" fill="#ffd600" stroke="#7c2d12" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M16,6 L27,9.5 L25.5,20 C24.5,25.2 20.5,28.5 16,30 C11.5,28.5 7.5,25.2 6.5,20 L5,9.5 Z" fill="url(#rb_t8bg_${u})" stroke="#ffd600" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16,8.8 L24,11.3 L22.8,19.3 C22,23.1 19.3,25.7 16,27 C12.7,25.7 10,23.1 9.2,19.3 L8,11.3 Z" fill="none" stroke="rgba(255,238,88,0.45)" stroke-width="1"/>
+        <polygon points="16,9.8 17.3,13 20.7,13.2 18.1,15.3 18.9,18.6 16,16.8 13.1,18.6 13.9,15.3 11.3,13.2 14.7,13" fill="#ffd600" stroke="#78350f" stroke-width="0.55"/>
+        <polygon points="11.4,17.2 12.3,19.4 14.6,19.6 12.8,21.1 13.4,23.3 11.4,22.1 9.4,23.3 10,21.1 8.2,19.6 10.5,19.4" fill="#ffe082" stroke="#78350f" stroke-width="0.5"/>
+        <polygon points="20.6,17.2 21.5,19.4 23.8,19.6 22,21.1 22.6,23.3 20.6,22.1 18.6,23.3 19.2,21.1 17.4,19.6 19.7,19.4" fill="#ffe082" stroke="#78350f" stroke-width="0.5"/>
+      </svg>`;
+    }
+    if (tier === 't5') {
+      // 5~7단계: 강철의 파이터 (코발트 윙 방패 + 별 2개)
+      return `<svg class="rank-badge-svg rank-t5" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="rb_t5bg_${u}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#40c4ff"/>
+            <stop offset="52%" stop-color="#1565c0"/>
+            <stop offset="100%" stop-color="#0a2463"/>
+          </linearGradient>
+        </defs>
+        <path d="M5,11 L1.5,9 L3.5,16 L6,17 Z" fill="#ffd600" stroke="#0f172a" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="M27,11 L30.5,9 L28.5,16 L26,17 Z" fill="#ffd600" stroke="#0f172a" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="M16,3.5 L26.5,7.5 L25,19 C24,24.2 20.5,27.3 16,29 C11.5,27.3 8,24.2 7,19 L5.5,7.5 Z" fill="url(#rb_t5bg_${u})" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16,6 L24,9 L22.8,18.2 C22,22.2 19.3,24.7 16,26.1 C12.7,24.7 10,22.2 9.2,18.2 L8,9 Z" fill="none" stroke="#ffd600" stroke-width="1"/>
+        <polygon points="12.2,12.2 13.3,15 16.2,15.2 13.9,17 14.6,19.8 12.2,18.2 9.8,19.8 10.5,17 8.2,15.2 11.1,15" fill="#ffd600" stroke="#78350f" stroke-width="0.5"/>
+        <polygon points="19.8,12.2 20.9,15 23.8,15.2 21.5,17 22.2,19.8 19.8,18.2 17.4,19.8 18.1,17 15.8,15.2 18.7,15" fill="#ffd600" stroke="#78350f" stroke-width="0.5"/>
+      </svg>`;
+    }
+    if (tier === 't3') {
+      // 3~4단계: 바위산 수련생 (실버 앰버 방패 + 별 1개)
+      return `<svg class="rank-badge-svg rank-t3" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="rb_t3bg_${u}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffb74d"/>
+            <stop offset="55%" stop-color="#f57c00"/>
+            <stop offset="100%" stop-color="#6d2800"/>
+          </linearGradient>
+        </defs>
+        <path d="M16,3 L26.5,7 L25,18.8 C24,24.2 20.5,27.5 16,29 C11.5,27.5 8,24.2 7,18.8 L5.5,7 Z" fill="url(#rb_t3bg_${u})" stroke="#fff8e1" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16,5.8 L23.8,8.8 L22.6,18 C21.8,22.2 19.2,24.8 16,26.2 C12.8,24.8 10.2,22.2 9.4,18 L8.2,8.8 Z" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
+        <polygon points="16,9.5 18,14.2 23,14.6 19.2,17.8 20.3,22.7 16,20.1 11.7,22.7 12.8,17.8 9,14.6 14,14.2" fill="#ffe57f" stroke="#7c2d12" stroke-width="0.9" stroke-linejoin="round"/>
+      </svg>`;
+    }
+    // 기본 비기너(1~2단계): 에메랄드 브론즈 새싹 루키 방패!
+    return `<svg class="rank-badge-svg rank-t1" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="rb_t1bg_${u}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#34d399"/>
+          <stop offset="55%" stop-color="#059669"/>
+          <stop offset="100%" stop-color="#064e3b"/>
+        </linearGradient>
+      </defs>
+      <path d="M16,3.5 L26,7.5 L24.6,18.8 C23.7,24 20.3,27.2 16,28.8 C11.7,27.2 8.3,24 7.4,18.8 L6,7.5 Z" fill="url(#rb_t1bg_${u})" stroke="#fde68a" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M16,6.2 L23.5,9 L22.4,18 C21.6,22 19.1,24.6 16,25.9 C12.9,24.6 10.4,22 9.6,18 L8.5,9 Z" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+      <path d="M16,22.5 L16,13.5" stroke="#fef08a" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M16,15.5 C12.2,15.2 10.2,12.5 11.4,9.8 C14,9.7 16,11.8 16,15.5 Z" fill="#bef264" stroke="#14532d" stroke-width="1"/>
+      <path d="M16,14.5 C19.8,14.2 21.8,11.5 20.6,8.8 C18,8.7 16,10.8 16,14.5 Z" fill="#d9f99d" stroke="#14532d" stroke-width="1"/>
+    </svg>`;
+  }
+
   window.CharSprites = {
     getPlayerChibiSVG(isHappy, isWinning) {
       return buildFighterChibiSVG('player', isHappy, isWinning);
@@ -1161,6 +1262,9 @@
     },
     getHandGraphicSVG(handKey, uid) {
       return getHandGraphicSVG(handKey, uid);
+    },
+    getRankBadgeSVG(tier) {
+      return getRankBadgeSVG(tier);
     }
   };
 })();

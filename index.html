@@ -50,10 +50,11 @@
         <!-- 닉네임 입력 섹션 -->
         <div class="nickname-box">
           <label for="input-nickname" class="box-label" data-i18n="nicknameLabel">도전자 닉네임</label>
-          <div class="nickname-input-wrap">
+          <div class="nickname-input-wrap" id="nickname-input-wrap">
             <span id="main-user-badge" class="badge-icon"></span>
             <input type="text" id="input-nickname" maxlength="8" data-i18n-placeholder="nicknamePlaceholder" placeholder="닉네임을 입력하세요 (최대 8자)" autocomplete="off">
           </div>
+          <div class="nickname-error-hint hidden" id="nickname-error-hint" data-i18n="nickErrorInline">닉네임을 입력해 주세요!</div>
           <div class="user-tier-info" id="user-tier-info">
             <span data-i18n="rankLabel">현재 등급:</span> <span id="tier-badge-text">새내기 도전자</span> • <span id="tier-record-text">0승 0패</span>
           </div>
@@ -91,7 +92,7 @@
 
         <!-- 하단 보조 바 -->
         <div class="main-footer-bar">
-          <span class="version-tag" data-i18n="footerTag">낭떠러지 가위바위보 • v3.0.3 Edition</span>
+          <span class="version-tag" data-i18n="footerTag">낭떠러지 가위바위보 • v3.0.4 Edition</span>
           <span class="footer-sep">•</span>
           <a href="./privacy.html" class="footer-privacy-link" data-i18n="privacyLink">개인정보처리방침</a>
         </div>
@@ -172,6 +173,7 @@
          ============================================== -->
     <div id="screen-game" class="screen hidden">
       <!-- 상단 헤더 -->
+      <div class="net-reconnect-toast hidden" id="net-reconnect-toast" data-i18n="reconnectingBanner">연결이 불안정합니다. 재연결 중...</div>
       <header class="game-header">
         <div class="header-left">
           <button id="btn-in-game-exit" class="icon-btn" data-i18n-title="titleExit" title="나가기">◀</button>
@@ -388,6 +390,19 @@
         </div>
 
         <button id="btn-close-rules" class="primary-btn" data-i18n="btnCloseRules">확인 및 닫기</button>
+      </div>
+    </div>
+
+    <!-- 커스텀 안내/확인 모달 (네이티브 alert/confirm 완전 대체) -->
+    <div id="app-dialog-modal" class="modal dialog-modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card app-dialog-card" id="app-dialog-card">
+        <div class="dialog-icon-wrap" id="app-dialog-icon">⚠️</div>
+        <h3 class="dialog-title" id="app-dialog-title">안내</h3>
+        <p class="dialog-message" id="app-dialog-message"></p>
+        <div class="modal-btn-row dialog-btn-row">
+          <button type="button" id="app-dialog-cancel" class="secondary-btn hidden">취소</button>
+          <button type="button" id="app-dialog-ok" class="primary-btn">확인</button>
+        </div>
       </div>
     </div>
 
