@@ -14,7 +14,10 @@ class SoundController {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      try {
+        const res = this.ctx.resume();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (e) {}
     }
   }
 

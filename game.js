@@ -59,8 +59,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return { nickname: '', highestStage: 1, masterTitle: false, wins: 0, losses: 0 };
   }
 
+  function persistUserProfileOnly() {
+    try {
+      localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
+    } catch (e) {}
+  }
+
   function saveUserProfile() {
-    localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
+    persistUserProfileOnly();
     updateMainBadgeUI();
   }
 
@@ -259,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clearInterval(shuffleId);
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
+    clearTimeout(speakTimeoutId);
     overlay.classList.add('hidden');
 
     userProfile.losses = (userProfile.losses || 0) + 1;
@@ -360,6 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clearInterval(shuffleId);
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
+    clearTimeout(speakTimeoutId);
     overlay.classList.add('hidden');
     playerUnit.classList.remove('falling');
     aiUnit.classList.remove('falling');
@@ -390,6 +398,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clearInterval(shuffleId);
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
+    clearTimeout(speakTimeoutId);
     overlay.classList.add('hidden');
 
     // 나간 사람 무조건 1패 추가
@@ -416,6 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let shuffleId = null;
   let countdownId = null;
   let resultTimeoutId = null;
+  let speakTimeoutId = null;
   let hostAutoStartTimer = null;
   let hostAutoStartSec = 30;
   let pIdx = 0, aIdx = 1;
@@ -664,16 +674,55 @@ document.addEventListener('DOMContentLoaded', () => {
     // 기기 언어 자동 감지 결과 적용 (저장된 설정 없을 시 한국어 -> ko, 스페인어 -> es, 그 외 -> en)
     applyLanguageUI(window.I18N.lang, false);
 
-    inputNickname.addEventListener('input', () => {
-      userProfile.nickname = inputNickname.value.trim();
-      if (userProfile.nickname) {
-        const wrap = $('nickname-input-wrap');
-        const hint = $('nickname-error-hint');
-        if (wrap) wrap.classList.remove('input-error');
-        if (hint) hint.classList.add('hidden');
+    // 한글 IME 조합 중 형제 SVG 리렌더링/불필요한 DOM 조작을 막아 자음·모음이 즉시 화면에 표시되도록 보장
+    let isComposingNickname = false;
+    const clearNicknameError = () => {
+      const wrap = $('nickname-input-wrap');
+      const hint = $('nickname-error-hint');
+      if (wrap) wrap.classList.remove('input-error');
+      if (hint) hint.classList.add('hidden');
+    };
+    const commitNicknameValue = () => {
+      const nextNick = inputNickname.value.trim();
+      if (userProfile.nickname !== nextNick) {
+        userProfile.nickname = nextNick;
+        persistUserProfileOnly();
       }
-      saveUserProfile();
+      if (nextNick) clearNicknameError();
+    };
+
+    inputNickname.addEventListener('compositionstart', () => {
+      isComposingNickname = true;
+      clearNicknameError();
     });
+    inputNickname.addEventListener('compositionend', () => {
+      isComposingNickname = false;
+      commitNicknameValue();
+    });
+    inputNickname.addEventListener('input', (e) => {
+      if (inputNickname.value.trim()) clearNicknameError();
+      if (isComposingNickname || (e && e.isComposing)) return;
+      commitNicknameValue();
+    });
+    inputNickname.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isComposingNickname && !e.isComposing) {
+        inputNickname.blur();
+      }
+    });
+    inputNickname.addEventListener('blur', () => {
+      isComposingNickname = false;
+      commitNicknameValue();
+    });
+    if (inputRoomTitle) {
+      let isComposingRoom = false;
+      inputRoomTitle.addEventListener('compositionstart', () => { isComposingRoom = true; });
+      inputRoomTitle.addEventListener('compositionend', () => { isComposingRoom = false; });
+      inputRoomTitle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !isComposingRoom && !e.isComposing) {
+          btnConfirmCreateRoom.click();
+        }
+      });
+    }
 
     // 비정상 종료 (강제 종료/창 닫기 등) 감지 시 1패 추가 & 커스텀 안내 모달 표시
     try {
@@ -695,7 +744,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateMainBadgeUI() {
     const tier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
-    if (mainUserBadge) {
+    // 랭크 등급이 실제로 바뀔 때만 배지 SVG를 교체해 입력창 IME 조합 방해 원천 차단
+    if (mainUserBadge && mainUserBadge.dataset.tier !== tier) {
+      mainUserBadge.dataset.tier = tier;
       mainUserBadge.innerHTML = getRankBadgeSVG(tier);
     }
     tierBadgeText.textContent = getTierText(userProfile.highestStage, userProfile.masterTitle);
@@ -705,6 +756,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function validateNickname() {
+    if (document.activeElement === inputNickname) {
+      inputNickname.blur();
+    }
     const nick = inputNickname.value.trim();
     const wrap = $('nickname-input-wrap');
     const hint = $('nickname-error-hint');
@@ -719,7 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
         title: t('dialogTitleNick'),
         icon: '✏️',
         tone: 'default',
-        onOk: () => inputNickname.focus()
+        onOk: () => setTimeout(() => inputNickname.focus(), 80)
       });
       return false;
     }
@@ -1384,7 +1438,10 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       updateBoard(false);
     }
-    setTimeout(() => speak(label.replace('!', '')), 200);
+    clearTimeout(speakTimeoutId);
+    speakTimeoutId = setTimeout(() => {
+      if (state.isGameActive) speak(label.replace('!', ''));
+    }, 200);
   }
 
   // ---------- 한판 승/패 결정 시 3초간 세트 스코어 결과(1승/1패/1승1패 등) 화면 연출 ----------
@@ -1428,7 +1485,10 @@ document.addEventListener('DOMContentLoaded', () => {
       window.soundEngine.playDefeat();
     }
 
-    setTimeout(() => speak(txt.replace('!', '')), 100);
+    clearTimeout(speakTimeoutId);
+    speakTimeoutId = setTimeout(() => {
+      if (state.isGameActive) speak(txt.replace('!', ''));
+    }, 100);
 
     clearTimeout(resultTimeoutId);
     resultTimeoutId = setTimeout(() => {
@@ -2376,6 +2436,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mqttClient && mqttClient.isConnected()) {
       mqttClient.subscribe(`jump2you/room/${roomId}`);
       setTimeout(() => {
+        if (!state.roomId || state.roomId !== roomId) return;
         sendMqttMessage({
           type: 'GUEST_JOINED',
           guestNick: userProfile.nickname,
