@@ -121,7 +121,8 @@ document.addEventListener('DOMContentLoaded', () => {
     multiChoices: { host: null, guest: null },
 
     // 활성 인게임 진행 상태 플래그
-    isGameActive: false
+    isGameActive: false,
+    hasPenalizedUnload: false
   };
 
   // 비정상 종료(창 닫기/강제 종료 등) 방지용 세션 키
@@ -134,6 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function markGameActive(mode) {
     state.isGameActive = true;
+    state.hasPenalizedUnload = false;
     try {
       localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({
         mode: mode,
@@ -207,12 +209,14 @@ document.addEventListener('DOMContentLoaded', () => {
     userProfile.wins = (userProfile.wins || 0) + 1;
     saveUserProfile();
 
+    // alert 대기 중 유령 방 광고를 막기 위해 즉시 방 정리
+    leaveRoomClean();
+
     window.soundEngine.playVictory();
     speak(t('speakForfeitWin'));
 
     alert(t('alertForfeitWin', { reason: reasonText || t('reasonGuestLeftGame') }));
 
-    leaveRoomClean();
     showScreen(screenLobby);
   }
 
@@ -585,8 +589,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const boundary = (mine / 10) * 100;
-    playerUnit.style.left = `${Math.max(7, boundary - 6)}%`;
-    aiUnit.style.left = `${Math.min(93, boundary + 6)}%`;
+    playerUnit.style.left = `${Math.max(7, boundary - 7.5)}%`;
+    aiUnit.style.left = `${Math.min(93, boundary + 7.5)}%`;
 
     const oppTerritory = 10 - mine;
 
@@ -918,7 +922,10 @@ document.addEventListener('DOMContentLoaded', () => {
       state.playerBet = 1;
       resolveRoundSingle(losingHand, ai.hand, 1, ai.bet, true);
     } else {
-      // 멀티 타임아웃
+      // 멀티 타임아웃: 즉시 패널 잠금 및 셔플 정지
+      decisionPanel.classList.add('locked');
+      clearInterval(shuffleId);
+      pHand.classList.remove('shuffling');
       if (state.isHost) {
         const hostHand = 'scissors';
         const hostBet = 1;
@@ -1708,10 +1715,11 @@ document.addEventListener('DOMContentLoaded', () => {
       let labelHost = '';
       let subHost = '';
 
+      let rpsHost = 'draw';
       if (h.isTimeout && g.isTimeout) {
         deltaHost = 0;
         labelHost = t('resDraw');
-        subHost = t('subNoMove');
+        subHost = t('subBothTimeout');
       } else if (h.isTimeout) {
         deltaHost = -g.bet;
         labelHost = t('resTimeout');
@@ -1719,14 +1727,14 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (g.isTimeout) {
         deltaHost = h.bet;
         labelHost = t('resWin');
-        subHost = t('subAdvance', { n: deltaHost });
+        subHost = t('subOppTimeout', { n: deltaHost });
       } else {
-        const rps = judgeRPS(h.hand, g.hand);
-        if (rps === 'win') {
+        rpsHost = judgeRPS(h.hand, g.hand);
+        if (rpsHost === 'win') {
           deltaHost = h.bet;
           labelHost = t('resWin');
           subHost = t('subAdvance', { n: h.bet });
-        } else if (rps === 'lose') {
+        } else if (rpsHost === 'lose') {
           deltaHost = -g.bet;
           labelHost = t('resLose');
           subHost = t('subRetreat', { n: -g.bet });
@@ -1799,7 +1807,10 @@ document.addEventListener('DOMContentLoaded', () => {
         hostSetWins: state.setWinsPlayer,
         guestSetWins: state.setWinsOpponent,
         isMatchOver: isMatchOver,
-        matchWinner: matchWinner
+        matchWinner: matchWinner,
+        isHostTimeout: !!h.isTimeout,
+        isGuestTimeout: !!g.isTimeout,
+        isRpsDraw: (!h.isTimeout && !g.isTimeout && rpsHost === 'draw')
       };
 
       sendMqttMessage(syncMsg);
@@ -1875,7 +1886,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
       let myLabel = '';
       let mySub = '';
-      if (myDelta > 0) {
+      if (data.isHostTimeout && data.isGuestTimeout) {
+        myLabel = t('resDraw');
+        mySub = t('subBothTimeout');
+      } else if (data.isGuestTimeout) {
+        myLabel = t('resTimeout');
+        mySub = t('subTimeout', { n: -myDelta });
+      } else if (data.isHostTimeout) {
+        myLabel = t('resWin');
+        mySub = t('subOppTimeout', { n: myDelta });
+      } else if (data.isRpsDraw) {
+        myLabel = t('resDraw');
+        if (myDelta > 0) mySub = t('subAdvance', { n: myDelta });
+        else if (myDelta < 0) mySub = t('subRetreat', { n: myDelta });
+        else mySub = t('subNoMove');
+      } else if (myDelta > 0) {
         myLabel = t('resWin');
         mySub = t('subAdvance', { n: myDelta });
       } else if (myDelta < 0) {
@@ -1886,6 +1911,9 @@ document.addEventListener('DOMContentLoaded', () => {
         mySub = t('subNoMove');
       }
 
+      if (data.isSetOver) {
+        state.setHistory.push(data.setWinner === 'GUEST' ? 'P' : 'O');
+      }
       state.setWinsPlayer = data.guestSetWins;
       state.setWinsOpponent = data.hostSetWins;
       updateBo3UI();
@@ -2137,9 +2165,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnCloseRules.addEventListener('click', () => rulesModal.classList.add('hidden'));
 
-  // 브라우저 닫기/새로고침/뒤로가기/비정상 종료 방어 리스너
-  window.addEventListener('beforeunload', () => {
-    if (state.isGameActive) {
+  // 브라우저 닫기/새로고침/뒤로가기/비정상 종료 방어 리스너 (중복 2패 방지 가드 적용)
+  function handleAbruptUnload() {
+    if (state.isGameActive && !state.hasPenalizedUnload) {
+      state.hasPenalizedUnload = true;
+      state.isGameActive = false;
+      stopMultiHeartbeat();
       userProfile.losses = (userProfile.losses || 0) + 1;
       try {
         localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
@@ -2163,17 +2194,10 @@ document.addEventListener('DOMContentLoaded', () => {
         leaveRoomClean();
       } catch (e) {}
     }
-  });
+  }
 
-  window.addEventListener('pagehide', () => {
-    if (state.isGameActive) {
-      userProfile.losses = (userProfile.losses || 0) + 1;
-      try {
-        localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
-        localStorage.removeItem(ACTIVE_GAME_KEY);
-      } catch (e) {}
-    }
-  });
+  window.addEventListener('beforeunload', handleAbruptUnload);
+  window.addEventListener('pagehide', handleAbruptUnload);
 
   window.addEventListener('popstate', () => {
     if (state.isGameActive) {

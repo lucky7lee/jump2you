@@ -15,12 +15,20 @@
       nicknamePlaceholder: '닉네임을 입력하세요 (최대 8자)',
       rankLabel: '현재 등급:',
       singleBtnTitle: '싱글 챌린지 (1~10단계)',
-      singleBtnDesc: '3판 2승제 보스전 • 별/다이아 마크 도전',
+      singleBtnDesc: '3판 2승제 보스전 • 별/다이아 도전',
       multiBtnTitle: '멀티플레이 대전 (온라인)',
       multiBtnDesc: '실시간 1:1 온라인 방 생성 및 대전',
       rulesBtnTitle: '게임 규칙 보기',
-      rulesBtnDesc: '파워별 전진/후퇴 및 필살기 핵심 가이드',
-      footerTag: '낭떠러지 가위바위보 • v3.0.1 Edition',
+      rulesBtnDesc: '파워별 이동 & 필살기 핵심 가이드',
+      footerTag: '낭떠러지 가위바위보 • v3.0.2 Edition',
+      privacyLink: '개인정보처리방침',
+      titleExit: '나가기',
+      titleBack: '메인으로',
+      titleSound: '소리',
+      titleMyChar: '내 캐릭터 상태',
+      titleOppChar: '상대 캐릭터 상태',
+      subBothTimeout: '둘 다 시간 초과',
+      subOppTimeout: '상대 시간 초과 (+{n}칸 전진)',
 
       // 로비 & 대기방
       lobbyTitle: '🌐 멀티플레이 대기실',
@@ -135,7 +143,7 @@
       tblPower: '파워 종류',
       tblPush: '전진력',
       tblLimit: '1판 제한',
-      tblRule: '승/패/무 이동 규칙',
+      tblRule: '이동 규칙',
       tblP1: '🟢 약파워',
       tblP2: '🟠 중파워',
       tblP3: '🔴 강파워',
@@ -193,7 +201,15 @@
       multiBtnDesc: 'Real-time 1v1 Room Battle',
       rulesBtnTitle: 'How to Play',
       rulesBtnDesc: 'Power & Special Move Guide',
-      footerTag: 'Cliff RPS • v3.0.1 Edition',
+      footerTag: 'Cliff RPS • v3.0.2 Edition',
+      privacyLink: 'Privacy Policy',
+      titleExit: 'Exit',
+      titleBack: 'Back',
+      titleSound: 'Sound',
+      titleMyChar: 'My Character',
+      titleOppChar: 'Opponent',
+      subBothTimeout: 'Both Timed Out',
+      subOppTimeout: 'Foe Timeout (+{n} Push)',
 
       // Lobby & Waiting Room
       lobbyTitle: '🌐 Online Lobby',
@@ -391,6 +407,9 @@
     });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
       el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+      el.title = t(el.dataset.i18nTitle);
     });
 
     const btnKo = document.getElementById('btn-lang-ko');

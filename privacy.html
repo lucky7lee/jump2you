@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>개인정보처리방침 | Privacy Policy — 낭떠러지 가위바위보</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #090f1d 0%, #111b2e 55%, #16243d 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      line-height: 1.65;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      padding: 26px 22px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .back-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .lang-switch {
+      display: inline-flex;
+      background: rgba(8, 14, 26, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .lang-switch button {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+    .lang-switch button.active {
+      background: linear-gradient(135deg, #ff9800, #ff5722);
+      color: #fff;
+    }
+    h1 {
+      font-size: 22px;
+      color: #ffd600;
+      margin-bottom: 6px;
+    }
+    .meta {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+    h2 {
+      font-size: 15.5px;
+      color: #7dd3fc;
+      margin: 20px 0 8px;
+    }
+    p, li {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    ul {
+      padding-left: 20px;
+      margin-bottom: 8px;
+    }
+    .highlight {
+      background: rgba(16, 185, 129, 0.12);
+      border-left: 3px solid #10b981;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin: 14px 0;
+      font-size: 13px;
+      color: #d1fae5;
+    }
+    a { color: #93c5fd; }
+    .hidden { display: none; }
+    footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <a class="back-link" href="./index.html" id="back-btn">← 게임으로 돌아가기</a>
+      <div class="lang-switch">
+        <button id="btn-ko" type="button" class="active">한글</button>
+        <button id="btn-en" type="button">ENG</button>
+      </div>
+    </div>
+
+    <!-- 한국어 개인정보처리방침 -->
+    <section id="sec-ko">
+      <h1>개인정보처리방침</h1>
+      <div class="meta">대상 앱: 낭떠러지 가위바위보 (Cliff RPS Battle / com.lucky7lee.jump2you) · 시행일: 2026-12-30</div>
+
+      <div class="highlight">
+        본 앱은 별도의 회원가입, 로그인, 광고 SDK, 인앱 결제, 위치·카메라·연락처·마이크 등 민감한 기기 권한을 사용하지 않으며, 개발자 서버에 개인정보를 수집·저장하지 않습니다.
+      </div>
+
+      <h2>1. 기기 내부에 저장되는 정보 (로컬 저장소)</h2>
+      <p>원활한 게임 진행을 위해 아래 정보는 이용자의 기기 내부(<code>localStorage</code>)에만 저장됩니다.</p>
+      <ul>
+        <li>게임 내 표시용 닉네임(최대 8자, 실명 사용 불필요)</li>
+        <li>싱글 모드 최고 도달 단계 및 칭호 마크, 승/패 전적</li>
+        <li>언어 설정(한글/ENG) 및 진행 중인 게임 비정상 종료 감지 플래그</li>
+      </ul>
+
+      <h2>2. 온라인 멀티플레이 시 일시 전송되는 정보</h2>
+      <p>이용자가 직접 <strong>멀티플레이 대전</strong>을 선택한 경우에만, 실시간 대전 동기화를 위해 암호화된 WebSocket(TLS/WSS, <code>broker.hivemq.com</code>) 중계 서버를 통해 아래 정보가 상대방 화면에 일시 전달됩니다.</p>
+      <ul>
+        <li>방 제목, 닉네임, 등급 마크, 라운드별 가위·바위·보/파워 선택값</li>
+      </ul>
+      <p>전송된 정보는 개발자가 별도로 수집하거나 데이터베이스에 영구 저장·제3자에게 판매하지 않습니다.</p>
+
+      <h2>3. 외부 서비스 및 권한</h2>
+      <ul>
+        <li><strong>인터넷 권한(<code>android.permission.INTERNET</code>)</strong>: 온라인 멀티플레이 동기화, 웹 폰트 로딩, Google Play 인앱 업데이트 확인 목적으로만 사용됩니다.</li>
+        <li><strong>Google Play 인앱 업데이트</strong>: 새 버전 출시 시 안전하게 최신 버전으로 업데이트하기 위해 Google Play 서비스의 공식 API를 사용합니다.</li>
+        <li><strong>광고 / 분석 / 추적 SDK 미사용</strong>: 제3자 광고 ID 수집 및 사용자 행동 추적 SDK가 포함되어 있지 않습니다.</li>
+      </ul>
+
+      <h2>4. 아동의 개인정보 보호</h2>
+      <p>본 앱은 만 13세 미만 아동을 포함하여 모든 이용자의 실명, 이메일, 전화번호 등 개인식별정보를 고의로 수집하지 않습니다.</p>
+
+      <h2>5. 정보 삭제 방법</h2>
+      <p>기기에 저장된 모든 닉네임 및 게임 기록은 안드로이드 설정 → 애플리케이션 → <strong>낭떠러지 가위바위보</strong> → 저장공간 → <strong>데이터 삭제</strong> 또는 앱 삭제로 즉시 완전히 삭제됩니다.</p>
+
+      <h2>6. 문의처</h2>
+      <p>개인정보처리방침과 관련한 문의는 공식 GitHub 저장소 이슈 페이지를 이용해 주세요.</p>
+      <p>🔗 <a href="https://github.com/lucky7lee/jump2you/issues" target="_blank" rel="noopener">https://github.com/lucky7lee/jump2you/issues</a></p>
+    </section>
+
+    <!-- English Privacy Policy -->
+    <section id="sec-en" class="hidden">
+      <h1>Privacy Policy</h1>
+      <div class="meta">App: Cliff RPS Battle (낭떠러지 가위바위보 / com.lucky7lee.jump2you) · Effective Date: December 30, 2026</div>
+
+      <div class="highlight">
+        This app does not require account registration or login, contains no ads or in-app purchases, does not request sensitive device permissions (location, camera, microphone, contacts), and does not collect or store personal data on developer-operated servers.
+      </div>
+
+      <h2>1. Data Stored Locally on Your Device</h2>
+      <p>For gameplay continuity, the following data is stored exclusively inside your device's local storage (<code>localStorage</code>):</p>
+      <ul>
+        <li>Display nickname (up to 8 characters; real names are not required)</li>
+        <li>Single-player highest stage, earned badge marks, and win/loss record</li>
+        <li>Language preference (Korean/English) and active match session flag for exit detection</li>
+      </ul>
+
+      <h2>2. Data Transmitted Briefly During Online Multiplayer</h2>
+      <p>Only when you actively enter <strong>Online Multiplayer</strong>, the following non-sensitive gameplay messages are relayed temporarily over an encrypted TLS/WSS WebSocket connection (<code>broker.hivemq.com</code>) to synchronize the 1v1 match:</p>
+      <ul>
+        <li>Room title, display nickname, badge mark, and round hand/power choices</li>
+      </ul>
+      <p>These messages are not stored in any developer database, not used for profiling, and never sold to third parties.</p>
+
+      <h2>3. Permissions &amp; Third-Party Services</h2>
+      <ul>
+        <li><strong>Internet permission (<code>android.permission.INTERNET</code>)</strong>: Used solely for real-time multiplayer sync, web font loading, and Google Play In-App Update checks.</li>
+        <li><strong>Google Play In-App Updates</strong>: Uses the official Google Play API to check for and install app updates before launch.</li>
+        <li><strong>No Ads / No Analytics / No Tracking SDKs</strong>: We do not integrate advertising IDs or third-party tracking SDKs.</li>
+      </ul>
+
+      <h2>4. Children's Privacy</h2>
+      <p>We do not knowingly collect personally identifiable information (such as real name, email address, or phone number) from anyone, including children under 13.</p>
+
+      <h2>5. Data Deletion</h2>
+      <p>All locally stored game data can be permanently removed at any time by clearing the app's storage (Android Settings → Apps → <strong>Cliff RPS Battle</strong> → Storage → <strong>Clear data</strong>) or uninstalling the app.</p>
+
+      <h2>6. Contact</h2>
+      <p>If you have any questions about this Privacy Policy, please contact us via GitHub Issues:</p>
+      <p>🔗 <a href="https://github.com/lucky7lee/jump2you/issues" target="_blank" rel="noopener">https://github.com/lucky7lee/jump2you/issues</a></p>
+    </section>
+
+    <footer>© 2026 Cliff RPS Battle (lucky7lee) · <a href="https://github.com/lucky7lee/jump2you" target="_blank" rel="noopener">GitHub</a></footer>
+  </div>
+
+  <script>
+    (function () {
+      const btnKo = document.getElementById('btn-ko');
+      const btnEn = document.getElementById('btn-en');
+      const secKo = document.getElementById('sec-ko');
+      const secEn = document.getElementById('sec-en');
+      const backBtn = document.getElementById('back-btn');
+
+      function setLang(lang) {
+        const isKo = lang === 'ko';
+        secKo.classList.toggle('hidden', !isKo);
+        secEn.classList.toggle('hidden', isKo);
+        btnKo.classList.toggle('active', isKo);
+        btnEn.classList.toggle('active', !isKo);
+        backBtn.textContent = isKo ? '← 게임으로 돌아가기' : '← Back to Game';
+        document.documentElement.lang = isKo ? 'ko' : 'en';
+      }
+
+      btnKo.addEventListener('click', () => setLang('ko'));
+      btnEn.addEventListener('click', () => setLang('en'));
+
+      let initial = 'ko';
+      try {
+        const saved = localStorage.getItem('jump2you_lang_v1');
+        if (saved === 'ko' || saved === 'en') {
+          initial = saved;
+        } else {
+          const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+          initial = nav.startsWith('ko') ? 'ko' : 'en';
+        }
+      } catch (e) {}
+      setLang(initial);
+    })();
+  </script>
+</body>
+</html>

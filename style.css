@@ -30,6 +30,9 @@ html, body {
   height: 100%;
   overflow: hidden;
 }
+html[lang="ko"] {
+  word-break: keep-all;
+}
 
 body {
   font-family: 'Jua', 'Noto Sans KR', sans-serif;
@@ -352,8 +355,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 15px;
-  padding: 13px 16px 13px 22px;
+  gap: 12px;
+  padding: 13px 12px 13px 16px;
   border-radius: 16px;
   border: 2px solid rgba(255, 255, 255, 0.2);
   border-bottom-width: 4px;
@@ -441,18 +444,37 @@ body {
   color: #fff;
 }
 .mode-desc {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #cfd8dc;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .main-footer-bar {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding-top: 6px;
+  gap: 8px;
+  padding-top: 4px;
+  flex-wrap: wrap;
 }
 .version-tag { font-size: 11px; color: #78909c; }
+.footer-sep { font-size: 10px; color: #475569; }
+.footer-privacy-link {
+  font-size: 11px;
+  color: #93c5fd;
+  text-decoration: none;
+  opacity: 0.85;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.footer-privacy-link:hover {
+  opacity: 1;
+  color: #ffd600;
+  text-decoration: underline;
+}
 
 /* ========================================================
    화면 2: 멀티플레이 대기실 (Lobby)
@@ -472,9 +494,28 @@ body {
   padding: 6px 12px;
   border-radius: 12px;
 }
-.lobby-title-area { display: flex; align-items: baseline; gap: 10px; }
-.lobby-title-area h2 { font-size: 16px; font-weight: normal; }
-.lobby-my-name { font-size: 12px; color: var(--gold); }
+.lobby-title-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 8px;
+}
+.lobby-title-area h2 {
+  font-size: 15px;
+  font-weight: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby-my-name {
+  font-size: 11.5px;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .lobby-status-pill {
   display: flex;
@@ -638,9 +679,27 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   white-space: nowrap;
 }
-.header-left { display: flex; align-items: center; gap: 8px; }
-.match-stage-title { font-size: 14px; color: #e0e0e0; }
-.stats { display: flex; align-items: center; gap: 6px; }
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.match-stage-title {
+  font-size: 13.5px;
+  color: #e0e0e0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
 .pill {
   font-size: 12px;
   color: var(--gold);
@@ -1059,21 +1118,31 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 5px 9px;
-  font-size: 13px;
+  gap: 4px;
+  padding: 4px 7px;
+  font-size: 12px;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
-.player .f-head { background: linear-gradient(90deg, #e53935, #c62828); }
-.ai .f-head { background: linear-gradient(90deg, #1565c0, #1e88e5); }
+#player-fighter-name,
+#ai-fighter-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .power-chip {
-  font-size: 11px;
+  font-size: 10px;
   background: rgba(0, 0, 0, 0.42);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  padding: 1px 8px;
+  padding: 1px 5px;
   border-radius: 8px;
   color: var(--gold);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
+.player .f-head { background: linear-gradient(90deg, #e53935, #c62828); }
+.ai .f-head { background: linear-gradient(90deg, #1565c0, #1e88e5); }
 .power-chip.p1 { color: #a5d6a7; }
 .power-chip.p2 { color: #ffcc80; }
 .power-chip.p3 { color: #ff8a80; }
@@ -1175,18 +1244,18 @@ body {
   background: rgba(15, 23, 42, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 10px;
-  padding: 4px 10px;
+  padding: 4px 8px;
   margin: 3px 10px 5px;
   flex-wrap: nowrap;
   overflow: hidden;
   white-space: nowrap;
 }
 .bo3-title-badge {
-  font-size: 10px;
+  font-size: 9.5px;
   background: rgba(255, 214, 0, 0.2);
   border: 1px solid var(--gold);
   color: var(--gold);
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 8px;
   flex-shrink: 0;
 }
@@ -1195,16 +1264,18 @@ body {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   overflow: hidden;
 }
 .player-team { justify-content: flex-start; }
 .ai-team { justify-content: flex-end; }
 
 .bo3-name {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #cfd8dc;
-  max-width: 68px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 88px;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -1215,28 +1286,28 @@ body {
 .ai-team .bo3-name { color: #90caf9; }
 
 .bo3-score-badge {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--gold);
   background: rgba(255, 255, 255, 0.12);
-  padding: 1px 4px;
+  padding: 1px 3px;
   border-radius: 4px;
   flex-shrink: 0;
 }
 
 .bo3-dots {
   display: flex;
-  gap: 3px;
+  gap: 2px;
   flex-shrink: 0;
 }
 .bo3-dots .dot {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.1);
-  font-size: 10px;
+  font-size: 9px;
   color: #90a4ae;
 }
 .bo3-dots .dot.win {
@@ -1297,6 +1368,7 @@ body {
   display: flex;
   justify-content: center;
   gap: 7px;
+  padding: 2px 4px;
 }
 .power-btn {
   --c: #66bb6a;
@@ -1389,8 +1461,8 @@ body {
   font-weight: bold !important;
   border: 3px solid #00ffff !important; /* 선명한 형광 민트/시안 테두리 */
   outline: 2px solid #ffd600 !important; /* 듀얼 골드 아웃라인 */
-  box-shadow: 0 0 16px #00ffff, 0 0 28px rgba(255, 0, 127, 0.8), inset 0 0 8px #ffffff !important;
-  transform: translateY(-3px) scale(1.08) !important;
+  box-shadow: 0 0 14px #00ffff, 0 0 22px rgba(255, 0, 127, 0.78), inset 0 0 8px #ffffff !important;
+  transform: translateY(-2px) scale(1.04) !important;
   animation: specialSelectedFlash 0.7s infinite alternate ease-in-out !important;
 }
 @keyframes specialSelectedFlash {
@@ -1619,10 +1691,10 @@ body {
 }
 .rule-row {
   display: grid;
-  grid-template-columns: 66px 42px 48px 1fr;
+  grid-template-columns: 60px 38px 42px 1fr;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
+  gap: 4px;
+  font-size: 10.5px;
   padding: 5px 6px;
   background: rgba(255, 255, 255, 0.04);
   border-radius: 6px;
@@ -1633,13 +1705,17 @@ body {
   color: #ffd600;
   text-align: center;
 }
+.rule-row.head span {
+  white-space: nowrap;
+}
 .rule-row.special {
   background: rgba(224, 64, 251, 0.15);
   border: 1px dashed rgba(224, 64, 251, 0.5);
 }
 .p-tag {
   font-weight: bold;
-  font-size: 11px;
+  font-size: 10.5px;
+  white-space: nowrap;
 }
 .p-tag.p1 { color: #00e676; }
 .p-tag.p2 { color: #ff9100; }
@@ -1680,8 +1756,11 @@ html[lang="en"] .mode-desc {
   font-size: 10.5px;
 }
 html[lang="en"] .rule-row {
-  grid-template-columns: 62px 44px 44px 1fr;
+  grid-template-columns: 58px 36px 38px 1fr;
   font-size: 10.5px;
+}
+html[lang="en"] .rule-row.head span:last-child {
+  white-space: normal;
 }
 html[lang="en"] .result-text {
   font-size: clamp(44px, 13vmin, 96px);

@@ -1,7 +1,8 @@
-const CACHE_NAME = 'jump2you-v3.0.1';
+const CACHE_NAME = 'jump2you-v3.0.2';
 const ASSETS = [
   './',
   './index.html',
+  './privacy.html',
   './style.css',
   './sound.js',
   './i18n.js',

@@ -64,7 +64,7 @@
             <span class="mode-icon">🏆</span>
             <div class="mode-texts">
               <span class="mode-name" data-i18n="singleBtnTitle">싱글 챌린지 (1~10단계)</span>
-              <span class="mode-desc" data-i18n="singleBtnDesc">3판 2승제 보스전 • 별/다이아 마크 도전</span>
+              <span class="mode-desc" data-i18n="singleBtnDesc">3판 2승제 보스전 • 별/다이아 도전</span>
             </div>
             <span class="mode-arrow" aria-hidden="true">›</span>
           </button>
@@ -82,7 +82,7 @@
             <span class="mode-icon">📜</span>
             <div class="mode-texts">
               <span class="mode-name" data-i18n="rulesBtnTitle">게임 규칙 보기</span>
-              <span class="mode-desc" data-i18n="rulesBtnDesc">파워별 전진/후퇴 및 필살기 핵심 가이드</span>
+              <span class="mode-desc" data-i18n="rulesBtnDesc">파워별 이동 & 필살기 핵심 가이드</span>
             </div>
             <span class="mode-arrow" aria-hidden="true">›</span>
           </button>
@@ -90,7 +90,9 @@
 
         <!-- 하단 보조 바 -->
         <div class="main-footer-bar">
-          <span class="version-tag" data-i18n="footerTag">낭떠러지 가위바위보 • v2.6 Edition</span>
+          <span class="version-tag" data-i18n="footerTag">낭떠러지 가위바위보 • v3.0.2 Edition</span>
+          <span class="footer-sep">•</span>
+          <a href="./privacy.html" class="footer-privacy-link" data-i18n="privacyLink">개인정보처리방침</a>
         </div>
       </div>
     </div>
@@ -101,7 +103,7 @@
          ============================================== -->
     <div id="screen-lobby" class="screen hidden">
       <header class="lobby-header">
-        <button id="btn-lobby-back" class="icon-btn" title="Back">◀</button>
+        <button id="btn-lobby-back" class="icon-btn" data-i18n-title="titleBack" title="메인으로">◀</button>
         <div class="lobby-title-area">
           <h2 data-i18n="lobbyTitle">🌐 멀티플레이 대기실</h2>
           <span class="lobby-my-name" id="lobby-my-profile">나: 닉네임</span>
@@ -171,19 +173,19 @@
       <!-- 상단 헤더 -->
       <header class="game-header">
         <div class="header-left">
-          <button id="btn-in-game-exit" class="icon-btn" title="나가기">◀</button>
+          <button id="btn-in-game-exit" class="icon-btn" data-i18n-title="titleExit" title="나가기">◀</button>
           <div class="match-stage-title" id="match-stage-title">싱글 1단계: 초보 다람쥐</div>
         </div>
         <div class="stats">
           <span class="pill" id="territory-score">🔴 5 : 5 🔵</span>
           <span class="pill round-pill">R<b id="round-num">1</b></span>
-          <button id="btn-sound-toggle" class="icon-btn" title="소리">🔊</button>
+          <button id="btn-sound-toggle" class="icon-btn" data-i18n-title="titleSound" title="소리">🔊</button>
         </div>
       </header>
 
       <!-- 10칸 영토 무대 (양쪽 상반신 캐릭터 마주보기 & 주먹 타격 애니메이션) -->
       <section class="stage" id="battle-stage">
-        <div class="bust-portrait bust-left" id="bust-player" title="내 캐릭터 상태">
+        <div class="bust-portrait bust-left" id="bust-player" data-i18n-title="titleMyChar" title="내 캐릭터 상태">
           <div class="bust-inner" id="bust-player-svg"></div>
           <div class="bust-impact-fx hidden" id="impact-player"></div>
         </div>
@@ -198,7 +200,7 @@
             <div class="flying-fist hidden" id="flying-fist"></div>
           </div>
         </div>
-        <div class="bust-portrait bust-right" id="bust-ai" title="상대 캐릭터 상태">
+        <div class="bust-portrait bust-right" id="bust-ai" data-i18n-title="titleOppChar" title="상대 캐릭터 상태">
           <div class="bust-inner" id="bust-ai-svg"></div>
           <div class="bust-impact-fx hidden" id="impact-ai"></div>
         </div>
@@ -277,7 +279,7 @@
             <button class="power-btn p3" data-bet="3">
               <span class="lvl"><i></i><i></i><i></i></span><span data-i18n="p3Label">강파워</span><small class="cnt-badge" id="p-cnt-3">5</small>
             </button>
-            <button class="power-btn p4-special locked" id="btn-special" data-bet="4" title="상대 3연속 약파워 시 활성화 (3회)">
+            <button class="power-btn p4-special locked" id="btn-special" data-bet="4" data-i18n-title="titleUltLocked" title="상대 3연속 약파워 시 활성화 (3회)">
               <span class="special-icon">⚡</span><span data-i18n="p4Label">필살기</span><small class="cnt-badge" id="p-cnt-4">0</small>
             </button>
           </div>
@@ -342,7 +344,7 @@
               <span data-i18n="tblPower">파워 종류</span>
               <span data-i18n="tblPush">전진력</span>
               <span data-i18n="tblLimit">1판 제한</span>
-              <span data-i18n="tblRule">승/패/무 이동 규칙</span>
+              <span data-i18n="tblRule">이동 규칙</span>
             </div>
             <div class="rule-row">
               <span class="p-tag p1" data-i18n="tblP1">🟢 약파워</span>
