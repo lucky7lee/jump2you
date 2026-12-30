@@ -116,6 +116,7 @@
       <div class="lang-switch">
         <button id="btn-ko" type="button" class="active">한글</button>
         <button id="btn-en" type="button">ENG</button>
+        <button id="btn-es" type="button">ESP</button>
       </div>
     </div>
 
@@ -175,7 +176,7 @@
       <ul>
         <li>Display nickname (up to 8 characters; real names are not required)</li>
         <li>Single-player highest stage, earned badge marks, and win/loss record</li>
-        <li>Language preference (Korean/English) and active match session flag for exit detection</li>
+        <li>Language preference (Korean/English/Spanish) and active match session flag for exit detection</li>
       </ul>
 
       <h2>2. Data Transmitted Briefly During Online Multiplayer</h2>
@@ -203,6 +204,48 @@
       <p>🔗 <a href="https://github.com/lucky7lee/jump2you/issues" target="_blank" rel="noopener">https://github.com/lucky7lee/jump2you/issues</a></p>
     </section>
 
+    <!-- Política de privacidad (Español) -->
+    <section id="sec-es" class="hidden">
+      <h1>Política de privacidad</h1>
+      <div class="meta">App: Acantilado PPT (Cliff RPS Battle / com.lucky7lee.jump2you) · Vigencia: 30 de diciembre de 2026</div>
+
+      <div class="highlight">
+        Esta aplicación no requiere registro ni inicio de sesión, no contiene anuncios ni compras integradas, no solicita permisos sensibles (ubicación, cámara, micrófono, contactos) y no recopila ni almacena datos personales en servidores del desarrollador.
+      </div>
+
+      <h2>1. Datos guardados localmente en tu dispositivo</h2>
+      <p>Para continuar tu progreso, la siguiente información se guarda únicamente en el almacenamiento local (<code>localStorage</code>) de tu dispositivo:</p>
+      <ul>
+        <li>Apodo visible (máx. 8 caracteres; no se requiere nombre real)</li>
+        <li>Nivel máximo en modo solo, insignias y registro de victorias/derrotas</li>
+        <li>Preferencia de idioma (coreano/inglés/español) y bandera de partida activa</li>
+      </ul>
+
+      <h2>2. Datos transmitidos temporalmente en multijugador online</h2>
+      <p>Solo cuando entras voluntariamente al <strong>Multijugador Online</strong>, se envían temporalmente mediante WebSocket cifrado TLS/WSS (<code>broker.hivemq.com</code>) los siguientes datos de partida:</p>
+      <ul>
+        <li>Nombre de la sala, apodo, insignia y selección de mano/poder de cada ronda</li>
+      </ul>
+      <p>Estos mensajes no se guardan en bases de datos del desarrollador ni se venden o comparten con terceros.</p>
+
+      <h2>3. Permisos y servicios externos</h2>
+      <ul>
+        <li><strong>Permiso de Internet (<code>android.permission.INTERNET</code>)</strong>: usado solo para multijugador online, carga de fuentes web y comprobación de actualizaciones de Google Play.</li>
+        <li><strong>Actualizaciones en la app de Google Play</strong>: usa la API oficial de Google Play para actualizar antes de iniciar la app.</li>
+        <li><strong>Sin anuncios, analíticas ni rastreo</strong>: no se incluyen SDK de publicidad ni seguimiento de terceros.</li>
+      </ul>
+
+      <h2>4. Privacidad infantil</h2>
+      <p>No recopilamos a sabiendas información personal identificable (nombre real, correo o teléfono) de ninguna persona, incluidos menores de 13 años.</p>
+
+      <h2>5. Eliminación de datos</h2>
+      <p>Puedes eliminar todos los datos locales en cualquier momento desde Ajustes de Android → Aplicaciones → <strong>Acantilado PPT</strong> → Almacenamiento → <strong>Borrar datos</strong>, o desinstalando la aplicación.</p>
+
+      <h2>6. Contacto</h2>
+      <p>Si tienes dudas sobre esta política, contáctanos mediante GitHub Issues:</p>
+      <p>🔗 <a href="https://github.com/lucky7lee/jump2you/issues" target="_blank" rel="noopener">https://github.com/lucky7lee/jump2you/issues</a></p>
+    </section>
+
     <footer>© 2026 Cliff RPS Battle (lucky7lee) · <a href="https://github.com/lucky7lee/jump2you" target="_blank" rel="noopener">GitHub</a></footer>
   </div>
 
@@ -210,31 +253,36 @@
     (function () {
       const btnKo = document.getElementById('btn-ko');
       const btnEn = document.getElementById('btn-en');
+      const btnEs = document.getElementById('btn-es');
       const secKo = document.getElementById('sec-ko');
       const secEn = document.getElementById('sec-en');
+      const secEs = document.getElementById('sec-es');
       const backBtn = document.getElementById('back-btn');
 
       function setLang(lang) {
-        const isKo = lang === 'ko';
-        secKo.classList.toggle('hidden', !isKo);
-        secEn.classList.toggle('hidden', isKo);
-        btnKo.classList.toggle('active', isKo);
-        btnEn.classList.toggle('active', !isKo);
-        backBtn.textContent = isKo ? '← 게임으로 돌아가기' : '← Back to Game';
-        document.documentElement.lang = isKo ? 'ko' : 'en';
+        const l = (lang === 'ko' || lang === 'es') ? lang : 'en';
+        secKo.classList.toggle('hidden', l !== 'ko');
+        secEn.classList.toggle('hidden', l !== 'en');
+        secEs.classList.toggle('hidden', l !== 'es');
+        btnKo.classList.toggle('active', l === 'ko');
+        btnEn.classList.toggle('active', l === 'en');
+        btnEs.classList.toggle('active', l === 'es');
+        backBtn.textContent = l === 'ko' ? '← 게임으로 돌아가기' : (l === 'es' ? '← Volver al juego' : '← Back to Game');
+        document.documentElement.lang = l;
       }
 
       btnKo.addEventListener('click', () => setLang('ko'));
       btnEn.addEventListener('click', () => setLang('en'));
+      btnEs.addEventListener('click', () => setLang('es'));
 
-      let initial = 'ko';
+      let initial = 'en';
       try {
         const saved = localStorage.getItem('jump2you_lang_v1');
-        if (saved === 'ko' || saved === 'en') {
+        if (saved === 'ko' || saved === 'en' || saved === 'es') {
           initial = saved;
         } else {
           const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
-          initial = nav.startsWith('ko') ? 'ko' : 'en';
+          initial = nav.startsWith('ko') ? 'ko' : (nav.startsWith('es') ? 'es' : 'en');
         }
       } catch (e) {}
       setLang(initial);

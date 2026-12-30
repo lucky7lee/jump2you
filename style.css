@@ -142,8 +142,8 @@ body {
 /* 메인 카드 내부 상단 우측 언어 선택 버튼 (한글 / ENG) */
 .lang-toggle {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
   z-index: 30;
   display: inline-flex;
   align-items: center;
@@ -151,7 +151,7 @@ body {
   border: 1.5px solid rgba(255, 255, 255, 0.2);
   border-radius: 20px;
   padding: 2px;
-  gap: 2px;
+  gap: 1px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 .lang-btn {
@@ -159,9 +159,9 @@ body {
   background: transparent;
   color: #94a3b8;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: bold;
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 16px;
   cursor: pointer;
   white-space: nowrap;
@@ -204,6 +204,7 @@ body {
 
 .main-logo-area {
   text-align: center;
+  padding-top: 18px;
 }
 
 /* 강렬한 가위바위보 엠블럼 (50% 축소 및 120도 정삼각형 완벽 균등 간격 배치) */
@@ -1734,13 +1735,15 @@ body {
   40%, 80% { transform: translateX(5px); }
 }
 
-/* 영문 모드 UI 깨짐/줄바꿈 방지 최적화 */
-html[lang="en"] .power-btn {
-  font-size: 12px;
+/* 영문 / 스페인어 모드 UI 깨짐/줄바꿈 방지 최적화 */
+html[lang="en"] .power-btn,
+html[lang="es"] .power-btn {
+  font-size: 11.5px;
   white-space: nowrap;
-  padding: 0 3px;
+  padding: 0 2px;
 }
-html[lang="en"] .rps-btn {
+html[lang="en"] .rps-btn,
+html[lang="es"] .rps-btn {
   font-size: clamp(12px, 2.2vh, 16px);
   white-space: nowrap;
 }
@@ -1749,28 +1752,63 @@ html[lang="en"] .mode-desc,
 html[lang="en"] .step-tag-pill,
 html[lang="en"] .bo3-title-badge,
 html[lang="en"] .lobby-action-btn,
-html[lang="en"] .match-stage-title {
+html[lang="en"] .match-stage-title,
+html[lang="es"] .mode-name,
+html[lang="es"] .mode-desc,
+html[lang="es"] .step-tag-pill,
+html[lang="es"] .bo3-title-badge,
+html[lang="es"] .lobby-action-btn,
+html[lang="es"] .match-stage-title {
   white-space: nowrap;
 }
-html[lang="en"] .mode-desc {
+html[lang="en"] .mode-desc,
+html[lang="es"] .mode-desc {
   font-size: 10.5px;
 }
-html[lang="en"] .rule-row {
-  grid-template-columns: 58px 36px 38px 1fr;
+html[lang="es"] .mode-name {
+  font-size: 15.5px;
+}
+html[lang="en"] .rule-row,
+html[lang="es"] .rule-row {
+  grid-template-columns: 60px 38px 38px 1fr;
   font-size: 10.5px;
 }
-html[lang="en"] .rule-row.head span:last-child {
+html[lang="en"] .rule-row.head span:last-child,
+html[lang="es"] .rule-row.head span:last-child {
   white-space: normal;
 }
 html[lang="en"] .result-text {
   font-size: clamp(44px, 13vmin, 96px);
   white-space: nowrap;
 }
+html[lang="es"] .result-text {
+  font-size: clamp(36px, 11vmin, 84px);
+  white-space: nowrap;
+}
+html[lang="es"] .power-chip {
+  font-size: 9.5px;
+  padding: 1px 4px;
+}
+html[lang="es"] .bo3-score-board {
+  padding: 4px 6px;
+  gap: 2px;
+}
+html[lang="es"] .bo3-title-badge {
+  font-size: 8.5px;
+  padding: 1px 3px;
+}
+html[lang="es"] .bo3-name {
+  font-size: 10px;
+}
 
 @media (max-width: 480px) {
   .power-btn { font-size: 11px; height: 45px; }
   html[lang="en"] .power-btn { font-size: 10.5px; }
+  html[lang="es"] .power-btn { font-size: 9.5px; gap: 2px; }
+  html[lang="es"] .power-btn .cnt-badge { font-size: 9px; padding: 1px 3px; }
+  html[lang="es"] .power-btn .lvl { gap: 1.5px; }
   .rps-btn { border-radius: 12px; }
   .bo3-score-board { font-size: 11px; }
   .lang-toggle { top: 12px; right: 12px; }
+  .lang-btn { font-size: 10px; padding: 3.5px 7px; }
 }

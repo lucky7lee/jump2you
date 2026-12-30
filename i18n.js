@@ -1,7 +1,7 @@
 // ========================================================
-// 다국어 지원 모듈 (한국어 / English)
-// - 최초 접속 시 기기 언어 자동 감지 (한국어 -> ko, 그 외 -> en)
-// - 메인 화면 상단 우측 한글 / ENG 버튼으로 즉시 전환
+// 다국어 지원 모듈 (한국어 / English / Español)
+// - 최초 접속 시 기기 언어 자동 감지 (한국어 -> ko, 스페인어 -> es, 그 외 -> en)
+// - 메인 화면 상단 언어 선택 바(한글 / ENG / ESP)로 즉시 전환
 // ========================================================
 (function () {
   const LANG_KEY = 'jump2you_lang_v1';
@@ -20,7 +20,7 @@
       multiBtnDesc: '실시간 1:1 온라인 방 생성 및 대전',
       rulesBtnTitle: '게임 규칙 보기',
       rulesBtnDesc: '파워별 이동 & 필살기 핵심 가이드',
-      footerTag: '낭떠러지 가위바위보 • v3.0.2 Edition',
+      footerTag: '낭떠러지 가위바위보 • v3.0.3 Edition',
       privacyLink: '개인정보처리방침',
       titleExit: '나가기',
       titleBack: '메인으로',
@@ -201,7 +201,7 @@
       multiBtnDesc: 'Real-time 1v1 Room Battle',
       rulesBtnTitle: 'How to Play',
       rulesBtnDesc: 'Power & Special Move Guide',
-      footerTag: 'Cliff RPS • v3.0.2 Edition',
+      footerTag: 'Cliff RPS • v3.0.3 Edition',
       privacyLink: 'Privacy Policy',
       titleExit: 'Exit',
       titleBack: 'Back',
@@ -367,13 +367,194 @@
       reasonPeerForfeit: '{nick} forfeited the match.',
       reasonPeerDisconnect: 'Opponent disconnected or closed the browser.',
       alertForfeitWin: '{reason}\n\n[Forfeit Win] +1 Win added! Returning to lobby.'
+    },
+
+    es: {
+      pageTitle: 'Acantilado PPT - Full Edition',
+      mainTitle: 'Acantilado PPT',
+      mainSubtitle: 'Duelo de mente y territorio',
+      nicknameLabel: 'Apodo',
+      nicknamePlaceholder: 'Tu apodo (máx. 8)',
+      rankLabel: 'Rango:',
+      singleBtnTitle: 'Modo Solo (Nv.1~10)',
+      singleBtnDesc: 'Al mejor de 3 • Gana insignias',
+      multiBtnTitle: 'Multijugador Online',
+      multiBtnDesc: 'Salas 1v1 en tiempo real',
+      rulesBtnTitle: 'Reglas del juego',
+      rulesBtnDesc: 'Guía de poder y golpe súper',
+      footerTag: 'Acantilado PPT • v3.0.3 Edition',
+      privacyLink: 'Privacidad',
+      titleExit: 'Salir',
+      titleBack: 'Volver',
+      titleSound: 'Sonido',
+      titleMyChar: 'Mi personaje',
+      titleOppChar: 'Rival',
+      subBothTimeout: 'Ambos sin tiempo',
+      subOppTimeout: 'Rival sin tiempo (+{n})',
+
+      // Lobby & Waiting Room
+      lobbyTitle: '🌐 Sala Online',
+      netOnline: 'En línea',
+      netLost: 'Reconectando...',
+      netFail: 'Reintentando...',
+      btnCreateRoom: '➕ Crear sala',
+      btnRefresh: '🔄 Actualizar',
+      emptyRoomMsg: 'No hay salas disponibles.<br>¡Crea una sala y espera a un rival!',
+      roleHost: 'LÍDER',
+      roleGuest: 'RIVAL',
+      guestWaiting: 'Esperando...',
+      waitOtherPlayer: 'Esperando a un oponente...',
+      waitGuestJoinedHost: '¡Rival unido! Inicia en 30 s.',
+      waitJoinedGuest: '¡Unido! Esperando al líder...',
+      waitHostCountdown: 'Esperando inicio del líder... ({sec} s)',
+      btnStartHost: '🔥 Iniciar ({sec} s)',
+      btnLeaveRoom: 'Salir',
+      btnJoinRoom: 'Unirse ➔',
+      roomHostPrefix: 'Líder:',
+      lobbyMyPrefix: 'Yo:',
+      defaultRoomTitle: 'Sala de {nick}',
+      fallbackRoomTitle: 'Duelo PPT',
+
+      // In-Game UI
+      bo3Badge: 'Mejor de 3',
+      step1Pill: '⚡ Paso 1: Poder',
+      step2Pill: '✌️ Paso 2: Mano',
+      p1Label: 'Débil',
+      p2Label: 'Media',
+      p3Label: 'Fuerte',
+      p4Label: 'Súper',
+      p4Chip: '⚡Súper',
+      handScissors: 'Tijera',
+      handRock: 'Piedra',
+      handPaper: 'Papel',
+      meLabel: 'Yo',
+      oppLabel: 'Rival',
+      winUnit: 'V',
+      recordFmt: '{w}V {l}D',
+      singleStageHeader: 'Nv.{stage}: {name}',
+      multiStageHeader: 'Online vs {opp}',
+
+      // Tiers
+      tierMaster: 'Maestro PPT 💎',
+      tier8: 'Conquistador ⭐⭐⭐',
+      tier5: 'Luchador Acero ⭐⭐',
+      tier3: 'Aprendiz Roca ⭐',
+      tier1: 'Novato',
+
+      // Round / Set Results
+      resWin: '¡GANASTE!',
+      resLose: '¡PERDISTE!',
+      resDraw: '¡EMPATE!',
+      resTimeout: '¡TIEMPO!',
+      subAdvance: '+{n} Avance',
+      subRetreat: '{n} Atrás',
+      subNoMove: 'Sin cambio',
+      subTimeout: 'Sin tiempo (-{n})',
+      setScoreSub: 'Marcador: Yo {my}V : {opp}V Rival',
+      set1W: '¡1V!',
+      set1L: '¡1D!',
+      set1W1L: '¡1V 1D!',
+      set2W: '¡2V!',
+      set2L: '¡2D!',
+      set2W1L: '¡2V 1D!',
+      set1W2L: '¡1V 2D!',
+      setFallback: '¡{my}V {opp}D!',
+
+      // Modals
+      createRoomTitle: '➕ Crear sala',
+      roomTitlePlaceholder: 'Nombre de la sala',
+      btnCreateConfirm: 'Crear',
+      btnCancel: 'Cancelar',
+
+      // Match Over Modal
+      masterTitle: '¡Eres el Maestro PPT!',
+      masterDesc: '¡Venciste al Emperador Nv.10 y ganaste la insignia 💎 Diamante!',
+      masterSpeak: '¡Eres el Maestro de Piedra, Papel o Tijera!',
+      stageWinTitle: '¡Nv.{stage} superado!{bonus}',
+      stageWinDesc: '¡Ganaste al mejor de 3! Avanza al siguiente jefe.',
+      bonus3: ' (⭐ ¡1 estrella!)',
+      bonus5: ' (⭐⭐ ¡2 estrellas!)',
+      bonus8: ' (⭐⭐⭐ ¡3 estrellas!)',
+      stageLoseTitle: 'Derrota en Nv.{stage}...',
+      stageLoseDesc: 'Perdiste el duelo al mejor de 3.',
+      multiWinTitle: '¡Victoria online!',
+      multiWinDesc: '¡Venciste a {opp} al mejor de 3!',
+      multiLoseTitle: 'Derrota online',
+      multiLoseDesc: 'Perdiste contra {opp}.',
+      speakWin: 'Victoria',
+      speakLose: 'Derrota',
+      speakFinalWin: 'Victoria final',
+      speakFinalLose: 'Derrota final',
+      speakForfeitWin: '¡El rival abandonó. Ganaste!',
+      btnRestart1: 'Reintentar Nv.1 🔥',
+      btnRestart1Retry: 'Reintentar Nv.1 🔄',
+      btnNextStage: 'Siguiente (Nv.{stage}) ➔',
+      btnToMain: 'Menú principal 🏠',
+      btnToLobby: 'Volver a la sala 🌐',
+      btnRematch: '🔄 Revancha ({sec} s)',
+      btnRematchAccept: '🔥 Aceptar revancha ({sec} s)',
+      btnRematchWait: '⏳ Esperando al rival... ({sec} s)',
+      rematchRequestedDesc: '¡Revancha pedida! Empieza cuando el rival acepte.',
+      rematchIncomingDesc: '🔔 ¡{nick} pide revancha! Pulsa [Aceptar revancha].',
+
+      // Rules Modal (Concise for clean fit)
+      rulesModalTitle: '📜 Reglas: Acantilado PPT',
+      rulesGoalTitle: '🎯 Objetivo (Mejor de 3)',
+      rulesGoalDesc: '¡Empuja al rival <b>5 casillas al vacío</b> para ganar el set! Gana quien logre 2 sets.',
+      rulesPowerTitle: '⚡ Paso 1: Poder y movimiento',
+      tblPower: 'Poder',
+      tblPush: 'Avance',
+      tblLimit: 'Límite',
+      tblRule: 'Regla de movimiento',
+      tblP1: '🟢 Débil',
+      tblP2: '🟠 Media',
+      tblP3: '🔴 Fuerte',
+      tblP4: '⚡ Súper',
+      tblStep1: '+1',
+      tblStep2: '+2',
+      tblStep3: '+3',
+      tblStep4: '+4',
+      tblUnlim: '∞',
+      tblLim7: '7',
+      tblLim5: '5',
+      tblLim3: '3',
+      tblRule1: 'Gana <b>+1</b> / Pierde <b>retrocede según rival</b>',
+      tblRule2: 'Gana <b>+2</b> / Pierde <b>retrocede según rival</b>',
+      tblRule3: 'Gana <b>+3</b> / Pierde <b>retrocede según rival</b>',
+      tblRule4: 'Se activa tras 3 Débil del rival. Gana <b>+4</b>',
+      rulesDrawTitle: '⚖️ Contraataque en empate',
+      rulesDrawDesc: '• En empate, el <b>poder menor gana y empuja por la diferencia</b>.',
+      rulesDrawTip: '💡 Ej: Rival [Fuerte(3)] vs Tú [Débil(1)] ➔ <b>¡Avanzas +2!</b> (Igual = 0)',
+      rulesPenaltyTitle: '⏱️ Tiempo y penalización',
+      rulesPenalty1: '• <b>15 s sin elegir</b>: Pierdes con poder Débil.',
+      rulesPenalty2: '• <b>Salir en partida</b>: Suma <b>1 derrota</b> (rival gana online).',
+      rulesPenalty3: '• <b>Modo Solo</b>: Inicia en Nv.1. ¡Tus <b>⭐ y 💎</b> se guardan siempre!',
+      btnCloseRules: 'Entendido',
+
+      // Alerts & Confirms
+      alertEnterNick: '¡Ingresa tu apodo!',
+      alertAbruptExit: 'Se detectó salida abrupta. Se sumó 1 derrota.',
+      alertNoMid: '¡No queda poder Media en este set (7/7)!',
+      alertNoHard: '¡No queda poder Fuerte en este set (5/5)!',
+      alertNoUlt: '¡Súper (3 usos) se activa si el rival usa Débil 3 veces seguidas!',
+      titleUltReady: '⚡¡Súper listo! ({cnt})',
+      titleUltLocked: 'Se activa tras 3 Débil seguidos del rival',
+      confirmExitGame: '¿Salir de la partida? (Cuenta como 1 derrota)',
+      confirmBackGame: '¿Abandonar la partida? (Cuenta como 1 derrota)',
+      alertGuestLeftWait: 'El rival salió de la sala.',
+      alertRoomClosedWait: 'El líder cerró la sala. Volviendo...',
+      reasonGuestLeftGame: 'El rival salió durante la partida.',
+      reasonHostLeftGame: 'El líder salió durante la partida.',
+      reasonPeerForfeit: '{nick} abandonó la partida.',
+      reasonPeerDisconnect: 'El rival se desconectó o cerró la app.',
+      alertForfeitWin: '{reason}\n\n[Victoria] +1 victoria. Volviendo a la sala.'
     }
   };
 
   function detectInitialLang() {
     try {
       const saved = localStorage.getItem(LANG_KEY);
-      if (saved === 'ko' || saved === 'en') return saved;
+      if (saved === 'ko' || saved === 'en' || saved === 'es') return saved;
     } catch (e) {}
     const navLang = (
       (navigator.languages && navigator.languages[0]) ||
@@ -381,7 +562,9 @@
       navigator.userLanguage ||
       ''
     ).toLowerCase();
-    return navLang.startsWith('ko') ? 'ko' : 'en';
+    if (navLang.startsWith('ko')) return 'ko';
+    if (navLang.startsWith('es')) return 'es';
+    return 'en';
   }
 
   let currentLang = detectInitialLang();
@@ -414,12 +597,14 @@
 
     const btnKo = document.getElementById('btn-lang-ko');
     const btnEn = document.getElementById('btn-lang-en');
+    const btnEs = document.getElementById('btn-lang-es');
     if (btnKo) btnKo.classList.toggle('active', currentLang === 'ko');
     if (btnEn) btnEn.classList.toggle('active', currentLang === 'en');
+    if (btnEs) btnEs.classList.toggle('active', currentLang === 'es');
   }
 
   function setLang(lang, persist = true) {
-    if (lang !== 'ko' && lang !== 'en') return;
+    if (lang !== 'ko' && lang !== 'en' && lang !== 'es') return;
     currentLang = lang;
     if (persist) {
       try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jump2you-v3.0.2';
+const CACHE_NAME = 'jump2you-v3.0.3';
 const ASSETS = [
   './',
   './index.html',

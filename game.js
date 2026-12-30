@@ -19,22 +19,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const t = (key, vars) => window.I18N.t(key, vars);
   const getPowerName = (bet) => window.I18N.getPowerName(bet);
 
-  // 싱글 10단계 AI 캐릭터 정보 (한글 / 영문)
+  // 싱글 10단계 AI 캐릭터 정보 (한글 / 영문 / 스페인어)
   const SINGLE_STAGES = [
-    { stage: 1, name: '초보 다람쥐', nameEn: 'Squirrel', emoji: '🐿️' },
-    { stage: 2, name: '골목길 대장', nameEn: 'Alley Cat', emoji: '😼' },
-    { stage: 3, name: '바위산 수련생', nameEn: 'Rock Monk', emoji: '🪨' },
-    { stage: 4, name: '질풍의 권사', nameEn: 'Wind Fist', emoji: '🌪️' },
-    { stage: 5, name: '강철 골렘', nameEn: 'Iron Golem', emoji: '🛡️' },
-    { stage: 6, name: '그림자 닌자', nameEn: 'Shadow Ninja', emoji: '🥷' },
-    { stage: 7, name: '심리전의 마왕', nameEn: 'Mind Demon', emoji: '😈' },
-    { stage: 8, name: '절벽의 수호신', nameEn: 'Cliff Guard', emoji: '⚡' },
-    { stage: 9, name: '패왕 드래곤', nameEn: 'Dragon Lord', emoji: '🐲' },
-    { stage: 10, name: '가위바위보 황제', nameEn: 'RPS Emperor', emoji: '👑' }
+    { stage: 1, name: '초보 다람쥐', nameEn: 'Squirrel', nameEs: 'Ardilla', emoji: '🐿️' },
+    { stage: 2, name: '골목길 대장', nameEn: 'Alley Cat', nameEs: 'Gato Bravo', emoji: '😼' },
+    { stage: 3, name: '바위산 수련생', nameEn: 'Rock Monk', nameEs: 'Monje Roca', emoji: '🪨' },
+    { stage: 4, name: '질풍의 권사', nameEn: 'Wind Fist', nameEs: 'Puño Viento', emoji: '🌪️' },
+    { stage: 5, name: '강철 골렘', nameEn: 'Iron Golem', nameEs: 'Gólem Acero', emoji: '🛡️' },
+    { stage: 6, name: '그림자 닌자', nameEn: 'Shadow Ninja', nameEs: 'Ninja Sombra', emoji: '🥷' },
+    { stage: 7, name: '심리전의 마왕', nameEn: 'Mind Demon', nameEs: 'Demonio', emoji: '😈' },
+    { stage: 8, name: '절벽의 수호신', nameEn: 'Cliff Guard', nameEs: 'Guardián', emoji: '⚡' },
+    { stage: 9, name: '패왕 드래곤', nameEn: 'Dragon Lord', nameEs: 'Rey Dragón', emoji: '🐲' },
+    { stage: 10, name: '가위바위보 황제', nameEn: 'RPS Emperor', nameEs: 'Emperador', emoji: '👑' }
   ];
 
   function getStageDisplayName(stg) {
     if (!stg) return '';
+    if (window.I18N.lang === 'es') return stg.nameEs;
     return window.I18N.lang === 'en' ? stg.nameEn : stg.name;
   }
 
@@ -358,12 +359,12 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      const isEn = window.I18N.lang === 'en';
-      u.lang = isEn ? 'en-US' : 'ko-KR';
+      const lang = window.I18N.lang;
+      const bcp47 = lang === 'es' ? 'es-ES' : (lang === 'en' ? 'en-US' : 'ko-KR');
+      u.lang = bcp47;
       u.rate = 1.05;
       u.pitch = 1.1;
-      const prefix = isEn ? 'en' : 'ko';
-      const voice = window.speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+      const voice = window.speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang));
       if (voice) u.voice = voice;
       window.speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
@@ -396,9 +397,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function initMainScreen() {
     inputNickname.value = userProfile.nickname || '';
 
-    // 언어 선택 버튼 바인딩 (한글 / ENG)
+    // 언어 선택 버튼 바인딩 (한글 / ENG / ESP)
     const btnLangKo = $('btn-lang-ko');
     const btnLangEn = $('btn-lang-en');
+    const btnLangEs = $('btn-lang-es');
     if (btnLangKo) {
       btnLangKo.addEventListener('click', () => {
         window.soundEngine.playClick();
@@ -411,8 +413,14 @@ document.addEventListener('DOMContentLoaded', () => {
         applyLanguageUI('en', true);
       });
     }
+    if (btnLangEs) {
+      btnLangEs.addEventListener('click', () => {
+        window.soundEngine.playClick();
+        applyLanguageUI('es', true);
+      });
+    }
 
-    // 기기 언어 자동 감지 결과 적용 (저장된 설정 없을 시 한국어 -> ko, 그 외 -> en)
+    // 기기 언어 자동 감지 결과 적용 (저장된 설정 없을 시 한국어 -> ko, 스페인어 -> es, 그 외 -> en)
     applyLanguageUI(window.I18N.lang, false);
 
     inputNickname.addEventListener('input', () => {
