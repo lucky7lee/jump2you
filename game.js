@@ -157,6 +157,9 @@ document.addEventListener('DOMContentLoaded', () => {
     opponentBadge: 't1',
     multiChoices: { host: null, guest: null },
     multiSubmitted: false,
+    pendingRoomTitle: '',
+    pendingRoomTier: 't1',
+    pendingGuestJoin: false,
 
     // 활성 인게임 진행 상태 플래그 & 중복 승/패 방지 가드
     isGameActive: false,
@@ -266,6 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
     clearTimeout(speakTimeoutId);
+    resetPunchFX();
     overlay.classList.add('hidden');
 
     userProfile.losses = (userProfile.losses || 0) + 1;
@@ -368,6 +372,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
     clearTimeout(speakTimeoutId);
+    resetPunchFX();
     overlay.classList.add('hidden');
     playerUnit.classList.remove('falling');
     aiUnit.classList.remove('falling');
@@ -399,6 +404,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clearInterval(countdownId);
     clearTimeout(resultTimeoutId);
     clearTimeout(speakTimeoutId);
+    resetPunchFX();
     overlay.classList.add('hidden');
 
     // 나간 사람 무조건 1패 추가
@@ -625,6 +631,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function showScreen(screen) {
     [screenMain, screenLobby, screenGame].forEach(s => s.classList.add('hidden'));
     screen.classList.remove('hidden');
+    if (screen === screenLobby) {
+      startLobbyPruneLoop();
+    } else {
+      stopLobbyPruneLoop();
+    }
   }
 
   // 언어 전환 시 정적 + 동적 UI 전체 동기화
@@ -860,33 +871,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 이긴 상반신 캐릭터에서 진 상반신 캐릭터로 주먹이 날아가 때리는 애니메이션
   let punchAnimTimeoutId = null;
-  function triggerPunchAnimation(delta, power = 1) {
-    if (!delta || !flyingFist) return;
+  let impactHideTimeoutId = null;
+  function resetPunchFX() {
     clearTimeout(punchAnimTimeoutId);
-
-    const isPlayerWin = delta > 0;
-    const attackerBust = isPlayerWin ? bustPlayer : bustAi;
-    const victimBust = isPlayerWin ? bustAi : bustPlayer;
-    const victimImpact = isPlayerWin ? impactAi : impactPlayer;
-
-    // 기존 애니메이션 클래스 초기화
+    clearTimeout(impactHideTimeoutId);
     [bustPlayer, bustAi].forEach(el => {
       if (el) el.classList.remove('bust-attacking', 'bust-hit');
     });
     [impactPlayer, impactAi].forEach(el => {
       if (el) el.classList.add('hidden');
     });
-    flyingFist.classList.remove('hidden', 'fly-to-right', 'fly-to-left');
+    if (flyingFist) {
+      flyingFist.classList.add('hidden');
+      flyingFist.classList.remove('fly-to-right', 'fly-to-left');
+    }
+  }
+
+  function triggerPunchAnimation(delta, power = 1) {
+    if (!delta || !flyingFist) return;
+    resetPunchFX();
+
+    const isPlayerWin = delta > 0;
+    const attackerBust = isPlayerWin ? bustPlayer : bustAi;
+    const victimBust = isPlayerWin ? bustAi : bustPlayer;
+    const victimImpact = isPlayerWin ? impactAi : impactPlayer;
 
     // 1. 공격자 상반신 돌진 모션 & 주먹 발사
     void flyingFist.offsetWidth;
     if (attackerBust) attackerBust.classList.add('bust-attacking');
 
     flyingFist.innerHTML = buildFlyingFistSVG(power, isPlayerWin);
+    flyingFist.classList.remove('hidden');
     flyingFist.classList.add(isPlayerWin ? 'fly-to-right' : 'fly-to-left');
 
     // 2. 주먹이 상대 얼굴에 도달하는 순간(240ms) 타격 폭발 & 상처 업데이트!
     punchAnimTimeoutId = setTimeout(() => {
+      if (!state.isGameActive) return;
       flyingFist.classList.add('hidden');
       window.soundEngine.playPunchImpact(power);
 
@@ -898,7 +918,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (victimImpact) {
         victimImpact.innerHTML = buildImpactBurstSVG(power);
         victimImpact.classList.remove('hidden');
-        setTimeout(() => victimImpact.classList.add('hidden'), 460);
+        impactHideTimeoutId = setTimeout(() => victimImpact.classList.add('hidden'), 460);
       }
 
       // 맞는 순간 땅 개수에 맞춰 패자는 상처가 늘어나고 승자는 깨끗해짐!
@@ -1076,6 +1096,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ---------- 세트 초기화 (1판 시작 시 파워 횟수 리셋) ----------
   function initSet(isNewMatch = false) {
+    resetPunchFX();
     state.pos = 0;
     state.round = 1;
     state.weakStreakPlayer = 0;
@@ -1343,6 +1364,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let delta = 0;
     let label = '';
     let sub = '';
+    let isDrawCounter = false;
 
     if (isTimeout) {
       delta = -aBet;
@@ -1363,9 +1385,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pBet < aBet) {
           delta = aBet - pBet;
           sub = t('subAdvance', { n: delta });
+          isDrawCounter = true;
         } else if (pBet > aBet) {
           delta = -(pBet - aBet);
           sub = t('subRetreat', { n: delta });
+          isDrawCounter = true;
         } else {
           delta = 0;
           sub = t('subNoMove');
@@ -1374,7 +1398,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     state.pos += delta;
-    renderRoundOutcomeUI(pHandKey, aHandKey, pBet, aBet, delta, label, sub, isTimeout);
+    renderRoundOutcomeUI(pHandKey, aHandKey, pBet, aBet, delta, label, sub, isTimeout, isDrawCounter);
 
     // 세트 승패 결정 시 즉시 낭떠러지 추락 연출 및 효과음
     if (state.pos >= 5) {
@@ -1390,7 +1414,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 화면 연출
-  function renderRoundOutcomeUI(pHandKey, aHandKey, pBet, aBet, delta, label, sub, isTimeout) {
+  function renderRoundOutcomeUI(pHandKey, aHandKey, pBet, aBet, delta, label, sub, isTimeout, isDrawCounter = false) {
     state.phase = 'RESULT';
     clearInterval(shuffleId);
     clearInterval(countdownId);
@@ -1422,7 +1446,10 @@ document.addEventListener('DOMContentLoaded', () => {
       pZone.classList.add('lose');
     }
 
-    if (pBet === 4 || aBet === 4) {
+    if (isDrawCounter && delta !== 0) {
+      window.soundEngine.playCounter();
+      triggerScreenShake();
+    } else if (pBet === 4 || aBet === 4) {
       window.soundEngine.playSpecialHit();
       triggerScreenShake();
     } else if (delta !== 0) {
@@ -1803,7 +1830,50 @@ document.addEventListener('DOMContentLoaded', () => {
   const MQTT_PATH = '/mqtt';
   const TOPIC_LOBBY = 'jump2you/lobby/v2/rooms';
   let roomAnnounceTimer = null;
+  let lobbyPruneTimer = null;
   let activeRooms = {};
+
+  function stopRoomAnnounceLoop(removeFromLobby = false) {
+    if (roomAnnounceTimer) {
+      clearInterval(roomAnnounceTimer);
+      roomAnnounceTimer = null;
+    }
+    if (removeFromLobby && state.roomId && state.isHost) {
+      sendMqttMessage({ type: 'REMOVE_ROOM', roomId: state.roomId }, TOPIC_LOBBY);
+    }
+  }
+
+  function startRoomAnnounceLoop(title, hostTier) {
+    stopRoomAnnounceLoop(false);
+    const announce = () => {
+      if (!state.roomId || !state.isHost || state.isGameActive || state.opponentNickname) return;
+      sendMqttMessage({
+        type: 'ANNOUNCE_ROOM',
+        roomId: state.roomId,
+        title: title,
+        hostNick: userProfile.nickname,
+        hostBadge: hostTier
+      }, TOPIC_LOBBY);
+    };
+    announce();
+    roomAnnounceTimer = setInterval(announce, 2000);
+  }
+
+  function startLobbyPruneLoop() {
+    stopLobbyPruneLoop();
+    lobbyPruneTimer = setInterval(() => {
+      if (!screenLobby.classList.contains('hidden')) {
+        renderRoomList();
+      }
+    }, 3000);
+  }
+
+  function stopLobbyPruneLoop() {
+    if (lobbyPruneTimer) {
+      clearInterval(lobbyPruneTimer);
+      lobbyPruneTimer = null;
+    }
+  }
 
   function initMqtt() {
     if (mqttClient && mqttClient.isConnected()) return;
@@ -1837,6 +1907,17 @@ document.addEventListener('DOMContentLoaded', () => {
         mqttClient.subscribe(TOPIC_LOBBY);
         if (state.roomId) {
           mqttClient.subscribe(`jump2you/room/${state.roomId}`);
+          // 연결 완료 전 방 생성/입장 시 지연된 구독·광고·입장 신호 즉시 처리
+          if (state.isHost && !state.isGameActive && !state.opponentNickname && state.pendingRoomTitle) {
+            startRoomAnnounceLoop(state.pendingRoomTitle, state.pendingRoomTier);
+          } else if (!state.isHost && state.pendingGuestJoin && !state.isGameActive) {
+            state.pendingGuestJoin = false;
+            sendMqttMessage({
+              type: 'GUEST_JOINED',
+              guestNick: userProfile.nickname,
+              guestBadge: getRankTier(userProfile.highestStage, userProfile.masterTitle)
+            });
+          }
         }
         if (state.isGameActive && state.mode === 'MULTI' && !state.matchFinalized) {
           clearSelfDisconnectTimer();
@@ -1883,6 +1964,9 @@ document.addEventListener('DOMContentLoaded', () => {
       switch (data.type) {
         case 'GUEST_JOINED':
           if (state.isHost) {
+            // 이미 경기 중이거나 다른 참가자가 있는 방에 제3자 난입 차단!
+            if (state.isGameActive || state.phase === 'MATCH_OVER' || state.opponentNickname) break;
+            stopRoomAnnounceLoop(true);
             state.opponentNickname = data.guestNick;
             state.opponentBadge = normalizeRankTier(data.guestBadge);
             renderNameWithBadge(waitGuestName, state.opponentBadge, data.guestNick);
@@ -1916,6 +2000,9 @@ document.addEventListener('DOMContentLoaded', () => {
               waitGuestAvatar.textContent = '⏳';
               btnHostStartGame.classList.add('hidden');
               waitStatusMsg.textContent = t('waitOtherPlayer');
+              if (state.pendingRoomTitle) {
+                startRoomAnnounceLoop(state.pendingRoomTitle, state.pendingRoomTier);
+              }
               showNoticeModal(t('alertGuestLeftWait'), { title: t('dialogTitleRoom'), icon: '🚪' });
             }
           }
@@ -2054,6 +2141,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     stopHostAutoStartCountdown();
+    stopRoomAnnounceLoop(true);
     btnHostStartGame.classList.add('hidden');
 
     const newMatchId = generateMatchId();
@@ -2211,7 +2299,8 @@ document.addEventListener('DOMContentLoaded', () => {
         data.deltaHost,
         data.labelHost,
         data.subHost,
-        false
+        false,
+        !!data.isRpsDraw && data.deltaHost !== 0
       );
 
       // 세트 종료 시 낭떠러지 추락 연출 및 효과음
@@ -2305,7 +2394,8 @@ document.addEventListener('DOMContentLoaded', () => {
         myDelta,
         myLabel,
         mySub,
-        false
+        false,
+        !!data.isRpsDraw && myDelta !== 0
       );
 
       // 세트 종료 시 낭떠러지 추락 연출 및 효과음 (게스트 관점: 상대방이 지면 aiUnit 추락)
@@ -2387,6 +2477,9 @@ document.addEventListener('DOMContentLoaded', () => {
     state.isHost = true;
     state.roomId = 'rm_' + Math.random().toString(36).substring(2, 8);
     const hostTier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
+    state.pendingRoomTitle = title;
+    state.pendingRoomTier = hostTier;
+    state.pendingGuestJoin = false;
 
     waitRoomTitle.textContent = title;
     if (waitHostAvatar) waitHostAvatar.innerHTML = window.CharSprites.getBustPortraitSVG('PLAYER', 1, 7);
@@ -2400,17 +2493,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (mqttClient && mqttClient.isConnected()) {
       mqttClient.subscribe(`jump2you/room/${state.roomId}`);
-
-      clearInterval(roomAnnounceTimer);
-      roomAnnounceTimer = setInterval(() => {
-        sendMqttMessage({
-          type: 'ANNOUNCE_ROOM',
-          roomId: state.roomId,
-          title: title,
-          hostNick: userProfile.nickname,
-          hostBadge: hostTier
-        }, TOPIC_LOBBY);
-      }, 2000);
+      startRoomAnnounceLoop(title, hostTier);
+    } else {
+      initMqtt();
     }
   }
 
@@ -2420,6 +2505,8 @@ document.addEventListener('DOMContentLoaded', () => {
     state.roomId = roomId;
     state.opponentNickname = hostNick;
     state.opponentBadge = normalizeRankTier(hostBadge);
+    state.pendingRoomTitle = '';
+    state.pendingGuestJoin = false;
 
     const guestTier = getRankTier(userProfile.highestStage, userProfile.masterTitle);
 
@@ -2443,6 +2530,9 @@ document.addEventListener('DOMContentLoaded', () => {
           guestBadge: guestTier
         });
       }, 400);
+    } else {
+      state.pendingGuestJoin = true;
+      initMqtt();
     }
   }
 
@@ -2450,7 +2540,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function leaveRoomClean(skipRoomClosed = false) {
     stopHostAutoStartCountdown();
     stopRematchCountdown();
-    clearInterval(roomAnnounceTimer);
+    stopRoomAnnounceLoop(false);
     disconnectMatchWillClient();
 
     if (state.roomId && mqttClient && mqttClient.isConnected()) {
@@ -2472,6 +2562,8 @@ document.addEventListener('DOMContentLoaded', () => {
     state.isHost = false;
     state.opponentNickname = '';
     state.opponentBadge = 't1';
+    state.pendingRoomTitle = '';
+    state.pendingGuestJoin = false;
     btnHostStartGame.classList.add('hidden');
     screenWaiting.classList.add('hidden');
   }
@@ -2560,6 +2652,24 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   btnCloseRules.addEventListener('click', () => rulesModal.classList.add('hidden'));
+
+  // 모달 바깥 배경 클릭 & Escape 키 닫기 UX 보강
+  rulesModal.addEventListener('click', (e) => {
+    if (e.target === rulesModal) rulesModal.classList.add('hidden');
+  });
+  modalCreateRoom.addEventListener('click', (e) => {
+    if (e.target === modalCreateRoom) modalCreateRoom.classList.add('hidden');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!rulesModal.classList.contains('hidden')) {
+      rulesModal.classList.add('hidden');
+    } else if (!modalCreateRoom.classList.contains('hidden')) {
+      modalCreateRoom.classList.add('hidden');
+    } else if (appDialogModal && !appDialogModal.classList.contains('hidden') && appDialogCancel.classList.contains('hidden')) {
+      appDialogOk.click();
+    }
+  });
 
   // 브라우저 닫기/새로고침/뒤로가기/비정상 종료 방어 리스너 (중복 2패 방지 가드 + LWT 정리 적용)
   function handleAbruptUnload() {

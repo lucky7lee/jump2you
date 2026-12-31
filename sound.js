@@ -7,18 +7,18 @@ class SoundController {
   }
 
   init() {
-    if (!this.ctx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) {
-        this.ctx = new AudioContext();
+    try {
+      if (!this.ctx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          this.ctx = new AudioContext();
+        }
       }
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      try {
+      if (this.ctx && this.ctx.state === 'suspended') {
         const res = this.ctx.resume();
         if (res && typeof res.catch === 'function') res.catch(() => {});
-      } catch (e) {}
-    }
+      }
+    } catch (e) {}
   }
 
   toggle() {
@@ -221,7 +221,7 @@ class SoundController {
     osc.frequency.setValueAtTime(startFreq, now);
     osc.frequency.exponentialRampToValueAtTime(30, now + duration);
 
-    gain.gain.setValueAtTime(0.22 * power, now);
+    gain.gain.setValueAtTime(Math.min(0.48, 0.16 * power), now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
 
     osc.connect(gain);
